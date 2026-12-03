@@ -23,3 +23,5 @@ data/*.sqlite*
 
 # jetbrains setting folder
 .idea/
+
+.vercel
