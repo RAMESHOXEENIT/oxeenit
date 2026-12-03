@@ -1,0 +1,958 @@
+---
+import { getSiteContent } from '../lib/cms-store';
+
+const content = getSiteContent();
+---
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>Site Admin — OxeenIT</title>
+	</head>
+	<body>
+		<header class="admin-header">
+			<a href="/" class="admin-brand"><img src={content.branding.logoSrc} alt={content.branding.logoAlt} /><span>CONTENT ADMIN</span></a>
+			<a href="/" class="view-site">View site ↗</a>
+		</header>
+		<main>
+			<section class="auth-panel" id="setupPanel" hidden>
+				<p class="eyebrow">First-time setup</p>
+				<h1>Create your admin account</h1>
+				<p class="intro">Set a username and a secure password for the first admin account.</p>
+				<form id="setupForm">
+					<label>Username or email<input name="username" required minlength="3" maxlength="100" autocomplete="username" /></label>
+					<label>Password <small>(at least 12 characters)</small><input type="password" name="password" required minlength="12" maxlength="200" autocomplete="new-password" /></label>
+					<button class="primary" type="submit">Create admin account</button>
+				</form>
+			</section>
+
+			<section class="auth-panel" id="loginPanel" hidden>
+				<p class="eyebrow">OxeenIT / Admin</p>
+				<h1>Sign in</h1>
+				<p class="intro">Sign in to manage all text, links, contact information and images used on the website.</p>
+				<form id="loginForm">
+					<label>Username or email<input name="username" required autocomplete="username" /></label>
+					<label>Password<input type="password" name="password" required autocomplete="current-password" /></label>
+					<button class="primary" type="submit">Sign in</button>
+				</form>
+			</section>
+
+			<section class="editor-panel" id="editorPanel" hidden>
+				<div class="editor-heading">
+					<div>
+						<p class="eyebrow">Admin workspace</p>
+						<h1>Manage your site</h1>
+						<p class="intro">Edit website content and review incoming contact inquiries.</p>
+					</div>
+					<div class="editor-actions">
+						<span class="publish-status"><span aria-hidden="true"></span>Live website</span>
+						<button class="secondary" id="logoutButton" type="button">Sign out</button>
+					</div>
+				</div>
+				<div class="dashboard-tabs" role="tablist" aria-label="Admin dashboard" aria-orientation="horizontal">
+					<button class="dashboard-tab" id="contentViewTab" type="button" role="tab" aria-selected="true" aria-controls="contentView">Website content</button>
+					<button class="dashboard-tab" id="inquiriesViewTab" type="button" role="tab" aria-selected="false" aria-controls="inquiriesView" tabindex="-1">
+						Inquiries <span class="inquiry-count" id="inquiryCount" hidden></span>
+					</button>
+				</div>
+				<div class="dashboard-view" id="contentView" role="tabpanel" aria-labelledby="contentViewTab">
+					<form id="contentForm">
+						<div class="content-workspace">
+							<div class="content-tabs" id="contentTabs" role="tablist" aria-label="Site content sections" aria-orientation="vertical"></div>
+							<div class="content-panels" id="contentPanels"></div>
+						</div>
+						<div class="save-bar"><span id="updatedAt"></span><button class="primary" type="submit">Save changes</button></div>
+					</form>
+				</div>
+				<section class="dashboard-view inquiries-view" id="inquiriesView" role="tabpanel" aria-labelledby="inquiriesViewTab" tabindex="0" hidden>
+					<div class="inquiries-heading">
+						<div>
+							<h2>Contact inquiries</h2>
+							<p id="inquirySummary">Submissions from your contact form appear here.</p>
+						</div>
+						<button class="secondary" id="refreshInquiries" type="button">Refresh</button>
+					</div>
+					<div class="inquiry-table-wrap">
+						<table class="inquiry-table">
+							<thead>
+								<tr>
+									<th scope="col">Contact</th>
+									<th scope="col">Company</th>
+									<th scope="col">Service</th>
+									<th scope="col">Message</th>
+									<th scope="col">Received</th>
+								</tr>
+							</thead>
+							<tbody id="inquiryList" aria-live="polite"></tbody>
+						</table>
+					</div>
+					<button class="secondary load-older" id="loadOlderInquiries" type="button" hidden>Load older inquiries</button>
+				</section>
+			</section>
+			<div class="notice" id="notice" role="status" aria-live="polite" hidden></div>
+		</main>
+	</body>
+</html>
+
+<script>
+	type EditableValue = string | EditableValue[] | { [key: string]: EditableValue };
+	type ContentResponse = { content: EditableValue; updatedAt: string };
+	type Inquiry = { id: number; name: string; email: string; company: string; service: string; message: string; createdAt: string };
+	type InquiryPage = { inquiries: Inquiry[]; hasMore: boolean; total: number };
+	const iconOptions = [
+		{ value: '✳', label: '✳ Spark' },
+		{ value: '◈', label: '◈ Diamond' },
+		{ value: '⌘', label: '⌘ Command' },
+		{ value: '▤', label: '▤ Data' },
+		{ value: '↗', label: '↗ Growth' },
+		{ value: '▣', label: '▣ Software' },
+		{ value: '◫', label: '◫ Knowledge' },
+		{ value: '▥', label: '▥ Analytics' },
+		{ value: '⬡', label: '⬡ Technology' },
+		{ value: '✚', label: '✚ Care' },
+		{ value: '▦', label: '▦ Commerce' },
+		{ value: '⚙', label: '⚙ Settings' },
+		{ value: '✓', label: '✓ Check' },
+		{ value: '→', label: '→ Arrow' },
+		{ value: '★', label: '★ Star' },
+		{ value: '●', label: '● Circle' },
+	];
+
+	const setupPanel = document.querySelector<HTMLElement>('#setupPanel');
+	const loginPanel = document.querySelector<HTMLElement>('#loginPanel');
+	const editorPanel = document.querySelector<HTMLElement>('#editorPanel');
+	const notice = document.querySelector<HTMLElement>('#notice');
+	const dashboardTabList = document.querySelector<HTMLElement>('.dashboard-tabs');
+	const contentViewTab = document.querySelector<HTMLButtonElement>('#contentViewTab');
+	const inquiriesViewTab = document.querySelector<HTMLButtonElement>('#inquiriesViewTab');
+	const contentView = document.querySelector<HTMLElement>('#contentView');
+	const inquiriesView = document.querySelector<HTMLElement>('#inquiriesView');
+	const contentTabs = document.querySelector<HTMLElement>('#contentTabs');
+	const contentPanels = document.querySelector<HTMLElement>('#contentPanels');
+	const inquiryList = document.querySelector<HTMLElement>('#inquiryList');
+	const inquirySummary = document.querySelector<HTMLElement>('#inquirySummary');
+	const inquiryCount = document.querySelector<HTMLElement>('#inquiryCount');
+	const refreshInquiriesButton = document.querySelector<HTMLButtonElement>('#refreshInquiries');
+	const loadOlderInquiriesButton = document.querySelector<HTMLButtonElement>('#loadOlderInquiries');
+	const updatedAt = document.querySelector<HTMLElement>('#updatedAt');
+	let currentContent: EditableValue;
+	let inquiryCursor: number | undefined;
+
+	function showNotice(message: string, isError = false): void {
+		if (!notice) return;
+		notice.hidden = false;
+		notice.textContent = message;
+		notice.classList.toggle('error', isError);
+	}
+
+	function titleCase(value: string): string {
+		return value.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ')
+			.replace(/\b\w/g, (letter) => letter.toUpperCase());
+	}
+
+	function sectionTitle(value: string): string {
+		return value === 'faq' ? 'FAQs' : titleCase(value);
+	}
+
+	function createInput(labelText: string, value: string, path: (string | number)[]): HTMLElement {
+		const isLogoSource = path.length === 2 && path[0] === 'branding' && path[1] === 'logoSrc';
+		const isIconSelect = path[path.length - 1] === 'icon' || path[path.length - 1] === 'coreSymbol';
+		const label = document.createElement(isLogoSource ? 'div' : 'label');
+		label.className = isLogoSource ? 'content-field content-field--multiline logo-source-field' : 'content-field';
+		const title = document.createElement(isLogoSource ? 'label' : 'span');
+		title.textContent = labelText;
+
+		const multiline = value.length > 90;
+		const input = document.createElement(isIconSelect ? 'select' : multiline ? 'textarea' : 'input');
+		input.dataset.path = JSON.stringify(path);
+		if (isLogoSource) {
+			title.setAttribute('for', 'branding-logo-src');
+			input.id = 'branding-logo-src';
+		}
+		if (input instanceof HTMLTextAreaElement) {
+			input.value = value;
+			label.classList.add('content-field--multiline');
+			input.rows = Math.min(7, Math.max(3, Math.ceil(value.length / 75)));
+		} else if (input instanceof HTMLSelectElement) {
+			const options = iconOptions.some((option) => option.value === value)
+				? iconOptions
+				: [{ value, label: value ? `Current (${value})` : 'Current (empty)' }, ...iconOptions];
+			for (const { value: optionValue, label: optionLabel } of options) {
+				const option = document.createElement('option');
+				option.value = optionValue;
+				option.textContent = optionLabel;
+				input.append(option);
+			}
+			input.value = value;
+		} else if (path[path.length - 1] === 'email') {
+			input.type = 'email';
+			input.value = value;
+		} else {
+			input.type = 'text';
+			input.value = value;
+		}
+		label.append(title, input);
+		if (isLogoSource) {
+			const uploadRow = document.createElement('div');
+			uploadRow.className = 'logo-upload-row';
+
+			const preview = document.createElement('img');
+			preview.className = 'logo-preview';
+			preview.src = value;
+			preview.alt = 'Current logo preview';
+
+			const controls = document.createElement('div');
+			controls.className = 'logo-upload-controls';
+			const pickerLabel = document.createElement('label');
+			pickerLabel.className = 'logo-file-picker';
+			const fileInput = document.createElement('input');
+			fileInput.type = 'file';
+			fileInput.accept = 'image/png,image/jpeg,image/webp';
+			fileInput.setAttribute('aria-label', 'Choose a PNG, JPEG, or WebP logo');
+			const pickerText = document.createElement('span');
+			pickerText.textContent = 'Choose image';
+			pickerLabel.append(fileInput, pickerText);
+
+			const uploadButton = document.createElement('button');
+			uploadButton.className = 'secondary logo-upload-button';
+			uploadButton.type = 'button';
+			uploadButton.textContent = 'Upload logo';
+			uploadButton.disabled = true;
+
+			const fileName = document.createElement('span');
+			fileName.className = 'logo-file-name';
+			fileName.textContent = 'PNG, JPEG or WebP · up to 5 MB';
+			fileName.setAttribute('aria-live', 'polite');
+
+			fileInput.addEventListener('change', () => {
+				const file = fileInput.files?.[0];
+				uploadButton.disabled = !file;
+				fileName.textContent = file?.name ?? 'PNG, JPEG or WebP · up to 5 MB';
+			});
+
+			uploadButton.addEventListener('click', async () => {
+				const file = fileInput.files?.[0];
+				if (!file) return;
+				const body = new FormData();
+				body.append('logo', file);
+				uploadButton.disabled = true;
+				uploadButton.textContent = 'Uploading…';
+				try {
+					const response = await fetch('/api/admin/logo', {
+						method: 'POST',
+						credentials: 'same-origin',
+						body,
+					});
+					const result = await response.json() as { error?: string; logoSrc?: string };
+					if (!response.ok || !result.logoSrc) throw new Error(result.error ?? 'Could not upload the logo.');
+					input.value = result.logoSrc;
+					preview.src = result.logoSrc;
+					fileInput.value = '';
+					fileName.textContent = 'Upload complete. Save changes to publish.';
+					showNotice('Logo uploaded. Save changes to publish it.');
+				} catch (error) {
+					fileName.textContent = error instanceof Error ? error.message : 'Could not upload the logo.';
+					showNotice(fileName.textContent, true);
+				} finally {
+					uploadButton.textContent = 'Upload logo';
+					uploadButton.disabled = !fileInput.files?.[0];
+				}
+			});
+
+			controls.append(pickerLabel, uploadButton, fileName);
+			uploadRow.append(preview, controls);
+			label.append(uploadRow);
+		}
+		return label;
+	}
+
+	function renderValue(key: string, value: EditableValue, path: (string | number)[]): HTMLElement {
+		if (typeof value === 'string') return createInput(titleCase(key), value, path);
+
+		const group = document.createElement('fieldset');
+		group.className = 'content-group';
+		const legend = document.createElement('legend');
+		legend.textContent = titleCase(key);
+		group.append(legend);
+
+		if (Array.isArray(value)) {
+			value.forEach((item, index) => {
+				if (typeof item === 'string') {
+					group.append(createInput(`${titleCase(key)} ${index + 1}`, item, [...path, index]));
+				} else {
+					const itemGroup = document.createElement('fieldset');
+					itemGroup.className = 'list-item';
+					const itemLegend = document.createElement('legend');
+					itemLegend.textContent = `${titleCase(key)} ${index + 1}`;
+					itemGroup.append(itemLegend);
+					if (typeof item === 'object' && item !== null) {
+						for (const [childKey, childValue] of Object.entries(item)) {
+							itemGroup.append(renderValue(childKey, childValue, [...path, index, childKey]));
+						}
+					}
+					group.append(itemGroup);
+				}
+			});
+			return group;
+		}
+
+		for (const [childKey, childValue] of Object.entries(value)) {
+			group.append(renderValue(childKey, childValue, [...path, childKey]));
+		}
+		return group;
+	}
+
+	function renderSectionFields(value: EditableValue, path: (string | number)[]): HTMLElement {
+		const fields = document.createElement('div');
+		fields.className = 'section-fields';
+		if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+			for (const [key, childValue] of Object.entries(value)) {
+				fields.append(renderValue(key, childValue, [...path, key]));
+			}
+		} else {
+			fields.append(renderValue(String(path[path.length - 1] ?? ''), value, path));
+		}
+		return fields;
+	}
+
+	function activateTab(tab: HTMLButtonElement, focus = false): void {
+		if (!contentTabs || !contentPanels) return;
+		for (const candidate of contentTabs.querySelectorAll<HTMLButtonElement>('[role="tab"]')) {
+			const active = candidate === tab;
+			candidate.setAttribute('aria-selected', String(active));
+			candidate.tabIndex = active ? 0 : -1;
+			const panel = document.getElementById(candidate.getAttribute('aria-controls') ?? '');
+			if (panel) panel.hidden = !active;
+		}
+		if (focus) tab.focus();
+	}
+
+	function handleTabKeydown(event: KeyboardEvent): void {
+		if (!contentTabs) return;
+		const tabs = Array.from(contentTabs.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+		const current = event.currentTarget;
+		if (!(current instanceof HTMLButtonElement)) return;
+		const index = tabs.indexOf(current);
+		const horizontal = contentTabs.getAttribute('aria-orientation') === 'horizontal';
+		let nextIndex: number | undefined;
+		if (event.key === 'Home') nextIndex = 0;
+		else if (event.key === 'End') nextIndex = tabs.length - 1;
+		else if (event.key === (horizontal ? 'ArrowRight' : 'ArrowDown')) nextIndex = (index + 1) % tabs.length;
+		else if (event.key === (horizontal ? 'ArrowLeft' : 'ArrowUp')) nextIndex = (index - 1 + tabs.length) % tabs.length;
+		if (nextIndex === undefined) return;
+		event.preventDefault();
+		activateTab(tabs[nextIndex], true);
+	}
+
+	function syncTabOrientation(media: MediaQueryList): void {
+		contentTabs?.setAttribute('aria-orientation', media.matches ? 'horizontal' : 'vertical');
+	}
+
+	function renderInquiry(inquiry: Inquiry): HTMLElement {
+		const row = document.createElement('tr');
+		const contact = document.createElement('td');
+		contact.className = 'inquiry-contact';
+		const name = document.createElement('strong');
+		name.textContent = inquiry.name;
+		const email = document.createElement('a');
+		email.href = `mailto:${encodeURIComponent(inquiry.email)}`;
+		email.textContent = inquiry.email;
+		contact.append(name, email);
+
+		const company = document.createElement('td');
+		company.textContent = inquiry.company || '—';
+		const service = document.createElement('td');
+		service.textContent = inquiry.service || '—';
+		service.className = 'inquiry-service-cell';
+		const message = document.createElement('td');
+		message.className = 'inquiry-message';
+		message.textContent = inquiry.message;
+		const receivedCell = document.createElement('td');
+		const received = document.createElement('time');
+		received.dateTime = inquiry.createdAt;
+		const submittedAt = new Date(inquiry.createdAt);
+		received.textContent = Number.isNaN(submittedAt.getTime()) ? inquiry.createdAt : submittedAt.toLocaleString();
+		receivedCell.append(received);
+		row.append(contact, company, service, message, receivedCell);
+		return row;
+	}
+
+	function renderInquiryState(text: string): HTMLElement {
+		const row = document.createElement('tr');
+		const cell = document.createElement('td');
+		cell.className = 'inquiry-state';
+		cell.colSpan = 5;
+		cell.textContent = text;
+		row.append(cell);
+		return row;
+	}
+
+	async function loadInquiries(reset = false): Promise<void> {
+		if (!inquiryList || !inquirySummary) return;
+		const cursor = reset ? undefined : inquiryCursor;
+		if (reset) {
+			inquiryCursor = undefined;
+			inquiryList.replaceChildren();
+			inquiryList.append(renderInquiryState('Loading inquiries…'));
+		}
+		if (refreshInquiriesButton) refreshInquiriesButton.disabled = true;
+		if (loadOlderInquiriesButton) loadOlderInquiriesButton.disabled = true;
+
+		try {
+			const endpoint = cursor === undefined ? '/api/admin/inquiries' : `/api/admin/inquiries?before=${cursor}`;
+			const response = await fetch(endpoint, { credentials: 'same-origin' });
+			const payload = await response.json() as InquiryPage | { error: string };
+			if (!response.ok || !('inquiries' in payload)) {
+				throw new Error('error' in payload ? payload.error : 'Could not load inquiries.');
+			}
+			if (reset) inquiryList.replaceChildren();
+			if (payload.inquiries.length === 0 && reset) {
+				inquiryList.append(renderInquiryState('No inquiries yet. New contact form submissions will appear here.'));
+			} else {
+				for (const inquiry of payload.inquiries) inquiryList.append(renderInquiry(inquiry));
+			}
+			const lastInquiry = payload.inquiries[payload.inquiries.length - 1];
+			if (lastInquiry) inquiryCursor = lastInquiry.id;
+			if (inquiryCount) {
+				inquiryCount.textContent = String(payload.total);
+				inquiryCount.hidden = payload.total === 0;
+			}
+			inquirySummary.textContent = `${payload.total} contact ${payload.total === 1 ? 'inquiry' : 'inquiries'}`;
+			if (loadOlderInquiriesButton) loadOlderInquiriesButton.hidden = !payload.hasMore;
+		} catch (error) {
+			const message = error instanceof Error ? error.message : 'Could not load inquiries.';
+			if (reset) {
+				inquiryList.replaceChildren(renderInquiryState('Inquiries could not be loaded. Try refreshing.'));
+			}
+			showNotice(message, true);
+		} finally {
+			if (refreshInquiriesButton) refreshInquiriesButton.disabled = false;
+			if (loadOlderInquiriesButton) loadOlderInquiriesButton.disabled = false;
+		}
+	}
+
+	function activateDashboardTab(tab: HTMLButtonElement, focus = false): void {
+		const isContent = tab === contentViewTab;
+		for (const candidate of dashboardTabList?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? []) {
+			const active = candidate === tab;
+			candidate.setAttribute('aria-selected', String(active));
+			candidate.tabIndex = active ? 0 : -1;
+		}
+		if (contentView) contentView.hidden = !isContent;
+		if (inquiriesView) inquiriesView.hidden = isContent;
+		if (focus) tab.focus();
+		if (!isContent) void loadInquiries(true);
+	}
+
+	function handleDashboardKeydown(event: KeyboardEvent): void {
+		if (!dashboardTabList) return;
+		const tabs = Array.from(dashboardTabList.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+		const current = event.currentTarget;
+		if (!(current instanceof HTMLButtonElement)) return;
+		const index = tabs.indexOf(current);
+		let nextIndex: number | undefined;
+		if (event.key === 'Home') nextIndex = 0;
+		else if (event.key === 'End') nextIndex = tabs.length - 1;
+		else if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+		else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+		if (nextIndex === undefined) return;
+		event.preventDefault();
+		activateDashboardTab(tabs[nextIndex], true);
+	}
+
+	function renderEditor(content: EditableValue, savedAt: string): void {
+		if (!contentTabs || !contentPanels || typeof content !== 'object' || content === null || Array.isArray(content)) return;
+		currentContent = content;
+		contentTabs.replaceChildren();
+		contentPanels.replaceChildren();
+		const sections = Object.entries(content);
+		for (const [index, [section, value]] of sections.entries()) {
+			const tabId = `content-tab-${section}`;
+			const panelId = `content-panel-${section}`;
+			const tab = document.createElement('button');
+			tab.type = 'button';
+			tab.className = 'content-tab';
+			tab.id = tabId;
+			tab.setAttribute('role', 'tab');
+			tab.setAttribute('aria-controls', panelId);
+			tab.setAttribute('aria-selected', String(index === 0));
+			tab.tabIndex = index === 0 ? 0 : -1;
+			const number = document.createElement('span');
+			number.className = 'content-tab-index';
+			number.textContent = String(index + 1).padStart(2, '0');
+			const title = document.createElement('span');
+			title.className = 'content-tab-title';
+			title.textContent = sectionTitle(section);
+			tab.append(number, title);
+			tab.addEventListener('click', () => activateTab(tab));
+			tab.addEventListener('keydown', handleTabKeydown);
+
+			const panel = document.createElement('section');
+			panel.className = 'content-panel';
+			panel.id = panelId;
+			panel.setAttribute('role', 'tabpanel');
+			panel.setAttribute('aria-labelledby', tabId);
+			panel.tabIndex = 0;
+			panel.hidden = index !== 0;
+			const heading = document.createElement('div');
+			heading.className = 'content-panel-heading';
+			const headingTitle = document.createElement('h2');
+			headingTitle.textContent = sectionTitle(section);
+			const count = document.createElement('span');
+			count.className = 'content-panel-count';
+			count.textContent = `Section ${String(index + 1).padStart(2, '0')} of ${String(sections.length).padStart(2, '0')}`;
+			heading.append(headingTitle, count);
+			panel.append(heading, renderSectionFields(value, [section]));
+			contentTabs.append(tab);
+			contentPanels.append(panel);
+		}
+		if (updatedAt) updatedAt.textContent = `Last saved ${new Date(savedAt).toLocaleString()}`;
+	}
+
+	async function loadEditor(): Promise<void> {
+		const response = await fetch('/api/admin/content', { credentials: 'same-origin' });
+		const payload = await response.json() as ContentResponse | { error: string };
+		if (!response.ok || !('content' in payload)) throw new Error('error' in payload ? payload.error : 'Could not load content.');
+		renderEditor(payload.content, payload.updatedAt);
+		if (editorPanel) editorPanel.hidden = false;
+		if (setupPanel) setupPanel.hidden = true;
+		if (loginPanel) loginPanel.hidden = true;
+	}
+
+	async function initialize(): Promise<void> {
+		try {
+			const response = await fetch('/api/admin/session', { credentials: 'same-origin' });
+			const state = await response.json() as { setupRequired: boolean; authenticated: boolean };
+			if (state.authenticated) {
+				await loadEditor();
+			} else if (state.setupRequired) {
+				if (setupPanel) setupPanel.hidden = false;
+			} else if (loginPanel) {
+				loginPanel.hidden = false;
+			}
+		} catch (error) {
+			console.error('Admin initialization failed.', error);
+			showNotice(error instanceof Error ? error.message : 'The admin page could not connect to the server.', true);
+		}
+	}
+
+	async function submitCredentials(form: HTMLFormElement, endpoint: string): Promise<void> {
+		const fields = new FormData(form);
+		const payload = Object.fromEntries(fields.entries());
+		const response = await fetch(endpoint, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(payload),
+		});
+		const result = await response.json() as { error?: string; authenticated?: boolean };
+		if (!response.ok) throw new Error(result.error ?? 'Authentication failed.');
+		await loadEditor();
+		if (notice) notice.hidden = true;
+	}
+
+	document.querySelector<HTMLFormElement>('#setupForm')?.addEventListener('submit', async (event) => {
+		event.preventDefault();
+		try {
+			await submitCredentials(event.currentTarget as HTMLFormElement, '/api/admin/setup');
+		} catch (error) {
+			showNotice(error instanceof Error ? error.message : 'Could not create the admin account.', true);
+		}
+	});
+
+	document.querySelector<HTMLFormElement>('#loginForm')?.addEventListener('submit', async (event) => {
+		event.preventDefault();
+		try {
+			await submitCredentials(event.currentTarget as HTMLFormElement, '/api/admin/login');
+		} catch (error) {
+			showNotice(error instanceof Error ? error.message : 'Could not sign in.', true);
+		}
+	});
+
+	document.querySelector<HTMLButtonElement>('#logoutButton')?.addEventListener('click', async () => {
+		try {
+			const response = await fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' });
+			if (!response.ok) throw new Error('Could not sign out.');
+			if (editorPanel) editorPanel.hidden = true;
+			if (loginPanel) loginPanel.hidden = false;
+		} catch (error) {
+			showNotice(error instanceof Error ? error.message : 'Could not sign out.', true);
+		}
+	});
+
+	for (const tab of dashboardTabList?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? []) {
+		tab.addEventListener('click', () => activateDashboardTab(tab));
+		tab.addEventListener('keydown', handleDashboardKeydown);
+	}
+	refreshInquiriesButton?.addEventListener('click', () => void loadInquiries(true));
+	loadOlderInquiriesButton?.addEventListener('click', () => void loadInquiries());
+
+	document.querySelector<HTMLFormElement>('#contentForm')?.addEventListener('submit', async (event) => {
+		event.preventDefault();
+		if (typeof currentContent !== 'object' || currentContent === null || Array.isArray(currentContent)) return;
+		const updated = structuredClone(currentContent) as Record<string, EditableValue>;
+		document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('[data-path]').forEach((input) => {
+			const path = JSON.parse(input.dataset.path ?? '[]') as (string | number)[];
+			let target: Record<string | number, EditableValue> | EditableValue[] = updated;
+			for (const part of path.slice(0, -1)) {
+				target = target[part] as Record<string | number, EditableValue> | EditableValue[];
+			}
+			const last = path[path.length - 1];
+			if (last !== undefined) target[last] = input.value;
+		});
+
+		const saveButton = document.querySelector<HTMLButtonElement>('#contentForm button[type="submit"]');
+		if (saveButton) saveButton.disabled = true;
+		try {
+			const response = await fetch('/api/admin/content', {
+				method: 'PUT',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ content: updated }),
+			});
+			const result = await response.json() as { error?: string; updatedAt?: string };
+			if (!response.ok) throw new Error(result.error ?? 'Could not save site content.');
+			currentContent = updated;
+			if (updatedAt && result.updatedAt) updatedAt.textContent = `Last saved ${new Date(result.updatedAt).toLocaleString()}`;
+			showNotice('Changes saved. The public website now shows the updated content.');
+		} catch (error) {
+			showNotice(error instanceof Error ? error.message : 'Could not save site content.', true);
+		} finally {
+			if (saveButton) saveButton.disabled = false;
+		}
+	});
+
+	const mobileTabLayout = window.matchMedia('(max-width: 760px)');
+	syncTabOrientation(mobileTabLayout);
+	mobileTabLayout.addEventListener('change', () => syncTabOrientation(mobileTabLayout));
+	void initialize();
+</script>
+
+<style is:global>
+	:root {
+		font-family: Inter, Arial, sans-serif;
+		color: #10203b;
+		background: #f3f6fb;
+		font-synthesis: none;
+	}
+	* { box-sizing: border-box; }
+	body { margin: 0; min-width: 320px; }
+	[hidden] { display: none !important; }
+	a { color: inherit; text-decoration: none; }
+	button, input, select, textarea { font: inherit; }
+	.admin-header {
+		height: 72px;
+		padding: 0 max(24px, calc((100vw - 1160px) / 2));
+		background: #09152c;
+		color: white;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		box-shadow: 0 3px 14px #09152c1a;
+	}
+	.admin-brand { display: flex; align-items: center; gap: 14px; font-size: 10px; letter-spacing: 1.6px; font-weight: 750; color: #aab8d2; }
+	.admin-brand img { height: 50px; width: auto; object-fit: contain; }
+	.view-site { font-size: 13px; font-weight: 650; color: white; }
+	.view-site:hover { color: #a9bdff; }
+	main { max-width: 1120px; margin: 44px auto; padding: 0 24px 110px; }
+	.auth-panel, .editor-panel { background: white; border: 1px solid #e1e8f2; border-radius: 16px; padding: 34px; box-shadow: 0 15px 50px #1228490c; }
+	.auth-panel { max-width: 490px; margin: 9vh auto; }
+	.eyebrow { margin: 0; font-size: 10px; font-weight: 800; letter-spacing: 1.7px; text-transform: uppercase; color: #4169f5; }
+	h1 { font-size: 34px; letter-spacing: -1.2px; line-height: 1.15; margin: 10px 0; color: #10203b; }
+	.intro { color: #64748b; font-size: 14px; line-height: 1.7; margin: 0 0 26px; }
+	.auth-panel form > label { display: flex; flex-direction: column; gap: 8px; margin: 17px 0; font-size: 12px; font-weight: 700; }
+	small { font-weight: 400; color: #64748b; }
+	input, select, textarea {
+		width: 100%;
+		min-width: 0;
+		border: 1px solid #d6deea;
+		border-radius: 8px;
+		padding: 11px 12px;
+		color: #10203b;
+		font: 14px Inter, Arial, sans-serif;
+		background: #fff;
+		transition: border-color .16s, box-shadow .16s;
+	}
+	input, select { min-height: 43px; }
+	select { cursor: pointer; }
+	textarea { min-height: 96px; line-height: 1.55; resize: vertical; }
+	input:focus, select:focus, textarea:focus { outline: none; border-color: #4169f5; box-shadow: 0 0 0 3px #4169f51f; }
+	.primary, .secondary {
+		min-height: 42px;
+		border: 0;
+		border-radius: 8px;
+		padding: 11px 17px;
+		font-size: 13px;
+		font-weight: 700;
+		cursor: pointer;
+		transition: background .16s, border-color .16s, transform .16s;
+	}
+	.primary { background: #4169f5; color: white; }
+	.primary:hover { background: #244bd7; transform: translateY(-1px); }
+	.primary:disabled { opacity: .55; cursor: wait; transform: none; }
+	.secondary { border: 1px solid #d3ddeb; background: white; color: #263957; }
+	.secondary:hover { border-color: #9eb4ff; background: #f7f9ff; }
+	.primary:focus-visible, .secondary:focus-visible, summary:focus-visible, a:focus-visible {
+		outline: 3px solid #4169f555;
+		outline-offset: 3px;
+	}
+	.editor-panel { padding: 0; background: transparent; border: 0; box-shadow: none; }
+	.editor-heading {
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-end;
+		gap: 24px;
+		margin-bottom: 26px;
+		padding: 0 2px;
+	}
+	.editor-heading h1 { font-size: clamp(30px, 4vw, 40px); margin: 9px 0 8px; }
+	.editor-heading .intro { margin: 0; max-width: 560px; }
+	.editor-actions { display: flex; align-items: center; gap: 14px; }
+	.publish-status { display: inline-flex; align-items: center; gap: 8px; color: #52617a; font-size: 12px; font-weight: 650; white-space: nowrap; }
+	.publish-status span { width: 8px; height: 8px; border-radius: 50%; background: #27b47e; box-shadow: 0 0 0 4px #27b47e1a; }
+	.dashboard-tabs { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid #dfe6f0; }
+	.dashboard-tab {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 44px;
+		padding: 0 14px;
+		border: 0;
+		border-bottom: 2px solid transparent;
+		background: transparent;
+		color: #64748b;
+		font-size: 13px;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.dashboard-tab:hover { color: #244bd7; }
+	.dashboard-tab[aria-selected="true"] { border-bottom-color: #4169f5; color: #244bd7; }
+	.dashboard-tab:focus-visible { outline: 3px solid #4169f555; outline-offset: -2px; }
+	.inquiry-count { min-width: 21px; padding: 3px 6px; border-radius: 999px; background: #edf2ff; color: #244bd7; text-align: center; font-size: 10px; font-weight: 800; }
+	.inquiries-view { padding: 24px; border: 1px solid #e1e8f2; border-radius: 12px; background: white; box-shadow: 0 3px 12px #12284908; }
+	.inquiries-heading { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 20px; }
+	.inquiries-heading h2 { margin: 0 0 6px; color: #172846; font-size: 20px; }
+	.inquiries-heading p { margin: 0; color: #718096; font-size: 12px; }
+	.inquiry-table-wrap { overflow-x: auto; border: 1px solid #e4eaf2; border-radius: 10px; }
+	.inquiry-table { width: 100%; min-width: 880px; border-collapse: collapse; table-layout: fixed; text-align: left; }
+	.inquiry-table th, .inquiry-table td { padding: 14px 16px; border-bottom: 1px solid #e9edf4; vertical-align: top; }
+	.inquiry-table th { background: #f7f9fc; color: #52617a; font-size: 11px; font-weight: 700; }
+	.inquiry-table th:nth-child(1) { width: 20%; }
+	.inquiry-table th:nth-child(2) { width: 14%; }
+	.inquiry-table th:nth-child(3) { width: 18%; }
+	.inquiry-table th:nth-child(4) { width: 32%; }
+	.inquiry-table th:nth-child(5) { width: 16%; }
+	.inquiry-table tbody tr:last-child td { border-bottom: 0; }
+	.inquiry-contact strong, .inquiry-contact a { display: block; overflow-wrap: anywhere; }
+	.inquiry-contact strong { margin-bottom: 5px; color: #172846; font-size: 13px; }
+	.inquiry-contact a { color: #4169f5; font-size: 12px; }
+	.inquiry-contact a:hover { text-decoration: underline; }
+	.inquiry-service-cell { color: #244bd7; font-size: 12px; }
+	.inquiry-message { color: #354660; font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+	.inquiry-table time { color: #718096; font-size: 11px; }
+	.inquiry-state { padding: 38px 16px !important; color: #718096; text-align: center; font-size: 13px; }
+	.load-older { display: block; margin: 16px auto 0; }
+	.content-workspace { display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: start; gap: 16px; }
+	.content-tabs {
+		position: sticky;
+		top: 16px;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		max-height: calc(100vh - 32px);
+		overflow-y: auto;
+		padding: 8px;
+		border: 1px solid #e1e8f2;
+		border-radius: 12px;
+		background: white;
+		box-shadow: 0 3px 12px #12284908;
+	}
+	.content-tab {
+		display: grid;
+		grid-template-columns: 30px minmax(0, 1fr);
+		align-items: center;
+		gap: 9px;
+		width: 100%;
+		min-height: 42px;
+		padding: 9px 10px;
+		border: 0;
+		border-radius: 8px;
+		background: transparent;
+		color: #52617a;
+		text-align: left;
+		font-size: 13px;
+		font-weight: 650;
+		cursor: pointer;
+		transition: background .16s, color .16s;
+	}
+	.content-tab:hover { background: #f7f9ff; color: #244bd7; }
+	.content-tab[aria-selected="true"] { background: #edf2ff; color: #244bd7; }
+	.content-tab-index { color: #94a3b8; font-size: 10px; font-weight: 750; font-variant-numeric: tabular-nums; }
+	.content-tab[aria-selected="true"] .content-tab-index { color: #4169f5; }
+	.content-tab:focus-visible { outline: 3px solid #4169f555; outline-offset: 1px; }
+	.content-panels { min-width: 0; overflow: hidden; border: 1px solid #e1e8f2; border-radius: 12px; background: white; box-shadow: 0 3px 12px #12284908; }
+	.content-panel { min-width: 0; padding: 23px; }
+	.content-panel[hidden] { display: none; }
+	.content-panel-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #edf1f7; }
+	.content-panel-heading h2 { margin: 0; color: #172846; font-size: 20px; letter-spacing: -.4px; }
+	.content-panel-count { color: #8995a8; font-size: 10px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+	.section-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
+	.section-fields > .content-group { grid-column: 1 / -1; }
+	.content-group {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 16px;
+		min-width: 0;
+		margin: 0;
+		padding: 20px 22px 22px;
+		border: 0;
+	}
+	.content-group > legend {
+		grid-column: 1 / -1;
+		padding: 0;
+		color: #52617a;
+		font-size: 12px;
+		font-weight: 750;
+		letter-spacing: .04em;
+		text-transform: uppercase;
+	}
+	.content-group > .content-field, .content-group > .content-group, .content-group > .list-item { min-width: 0; }
+	.content-group > .content-group, .content-group > .list-item { grid-column: 1 / -1; }
+	.content-field { display: flex; flex-direction: column; gap: 7px; margin: 0; color: #41516a; font-size: 12px; font-weight: 700; }
+	.content-field--multiline { grid-column: 1 / -1; }
+	.logo-source-field { grid-column: 1 / -1; }
+	.logo-upload-row {
+		display: grid;
+		grid-template-columns: 132px minmax(0, 1fr);
+		align-items: center;
+		gap: 18px;
+		padding: 14px;
+		border: 1px solid #e6ebf3;
+		border-radius: 10px;
+		background: #fbfcfe;
+	}
+	.logo-preview { display: block; width: 132px; height: 88px; padding: 8px; border: 1px solid #e1e8f2; border-radius: 8px; background: white; object-fit: contain; }
+	.logo-upload-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+	.logo-file-picker {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		min-height: 42px;
+		padding: 10px 14px;
+		overflow: hidden;
+		border: 1px solid #d3ddeb;
+		border-radius: 8px;
+		background: white;
+		color: #263957;
+		font-size: 12px;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.logo-file-picker:hover { border-color: #9eb4ff; background: #f7f9ff; }
+	.logo-file-picker:focus-within { outline: 3px solid #4169f555; outline-offset: 3px; }
+	.logo-file-picker input {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		clip-path: inset(50%);
+	}
+	.logo-file-name { flex-basis: 100%; color: #718096; font-size: 11px; font-weight: 500; overflow-wrap: anywhere; }
+	.logo-upload-button:disabled { opacity: .5; cursor: not-allowed; }
+	.list-item {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 13px 15px;
+		min-width: 0;
+		margin: 0;
+		padding: 15px;
+		border: 1px solid #e6ebf3;
+		border-radius: 10px;
+		background: #fbfcfe;
+	}
+	.list-item > legend { grid-column: 1 / -1; padding: 0 6px; color: #4169f5; font-size: 11px; font-weight: 750; }
+	.save-bar {
+		position: sticky;
+		z-index: 4;
+		bottom: 0;
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 16px;
+		margin-top: 20px;
+		padding: 14px 18px;
+		border: 1px solid #e1e8f2;
+		border-radius: 12px;
+		background: #ffffffed;
+		box-shadow: 0 -7px 28px #1228490d;
+		backdrop-filter: blur(12px);
+	}
+	#updatedAt { color: #64748b; font-size: 11px; }
+	.notice {
+		position: fixed;
+		z-index: 5;
+		right: 24px;
+		bottom: 92px;
+		max-width: min(420px, calc(100vw - 48px));
+		padding: 14px 18px;
+		border: 1px solid #b6e7ca;
+		border-radius: 10px;
+		background: #e9f9f1;
+		color: #17633a;
+		font-size: 13px;
+		box-shadow: 0 12px 30px #10203b20;
+	}
+	.notice.error { background: #fff1f0; border-color: #ffc9c5; color: #9c2820; }
+	@media (max-width: 700px) {
+		.admin-header { height: 66px; padding: 0 18px; }
+		.admin-brand img { height: 44px; }
+		main { margin: 28px auto; padding: 0 16px 96px; }
+		.auth-panel { margin: 7vh auto; }
+		.auth-panel, .editor-panel { padding: 22px 18px; }
+		.editor-panel { padding: 0; }
+		.editor-heading { align-items: flex-start; flex-direction: column; gap: 18px; }
+		.editor-actions { width: 100%; justify-content: space-between; }
+		.inquiries-view { padding: 18px; }
+		.content-workspace { grid-template-columns: 1fr; gap: 10px; }
+		.content-tabs {
+			position: sticky;
+			z-index: 3;
+			top: 8px;
+			flex-direction: row;
+			gap: 4px;
+			max-height: none;
+			overflow-x: auto;
+			overflow-y: hidden;
+			padding: 6px;
+		}
+		.content-tab { flex: 0 0 auto; grid-template-columns: auto auto; width: auto; min-height: 40px; padding: 8px 11px; }
+		.content-tab-index { font-size: 9px; }
+		.content-panel { padding: 18px; }
+		.content-group { padding: 17px; }
+		.save-bar { margin: 12px -4px 0; padding: 12px; }
+	}
+	@media (max-width: 520px) {
+		.dashboard-tabs { gap: 0; }
+		.dashboard-tab { flex: 1; justify-content: center; padding: 0 8px; font-size: 12px; }
+		.inquiries-heading { align-items: flex-start; }
+		.content-group, .list-item, .section-fields { grid-template-columns: 1fr; }
+		.content-group > legend, .list-item > legend { grid-column: 1; }
+		.content-group > .content-group, .content-group > .list-item, .content-field--multiline, .section-fields > .content-group { grid-column: 1; }
+		.list-item { padding: 12px; }
+		.logo-source-field { grid-column: 1; }
+		.logo-upload-row { grid-template-columns: 1fr; }
+		.logo-preview { width: 100%; }
+		.save-bar { flex-direction: column; align-items: stretch; }
+		.save-bar .primary { width: 100%; }
+		#updatedAt { text-align: center; }
+		.notice { right: 12px; bottom: 112px; max-width: calc(100vw - 24px); }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		*, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+	}
+</style>
