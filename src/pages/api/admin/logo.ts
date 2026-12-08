@@ -3,7 +3,7 @@ import { getServerSetting } from '../../../lib/server-env';
 import { isSameOrigin, json } from '../../../lib/http';
 import { isValidSession, saveSiteLogo } from '../../../lib/cms-store';
 
-const maxLogoSize = 5 * 1024 * 1024;
+const maxImageSize = 5 * 1024 * 1024;
 
 function getImageMimeType(bytes: Uint8Array): 'image/png' | 'image/jpeg' | 'image/webp' | undefined {
 	if (
@@ -28,10 +28,10 @@ function getImageMimeType(bytes: Uint8Array): 'image/png' | 'image/jpeg' | 'imag
 
 export const POST: APIRoute = async ({ request, cookies }) => {
 	if (!isSameOrigin(request)) return json({ error: 'Request origin was not accepted.' }, 403);
-	if (!isValidSession(cookies.get('oxeenit_admin')?.value)) return json({ error: 'Sign in to upload a logo.' }, 401);
+	if (!await isValidSession(cookies.get('oxeenit_admin')?.value)) return json({ error: 'Sign in to upload an image.' }, 401);
 
 	const contentLength = Number(request.headers.get('content-length') ?? 0);
-	if (contentLength > maxLogoSize + 64_000) return json({ error: 'Choose an image no larger than 5 MB.' }, 413);
+	if (contentLength > maxImageSize + 64_000) return json({ error: 'Choose an image no larger than 5 MB.' }, 413);
 
 	let formData: FormData;
 	try {
@@ -40,15 +40,16 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 		return json({ error: 'Choose an image file and try again.' }, 400);
 	}
 
-	const file = formData.get('logo');
+	const file = formData.get('image') ?? formData.get('logo');
 	if (!(file instanceof File)) return json({ error: 'Choose an image file to upload.' }, 400);
 	if (file.size === 0) return json({ error: 'The selected image is empty.' }, 400);
-	if (file.size > maxLogoSize) return json({ error: 'Choose an image no larger than 5 MB.' }, 413);
+	if (file.size > maxImageSize) return json({ error: 'Choose an image no larger than 5 MB.' }, 413);
 
 	const bytes = new Uint8Array(await file.arrayBuffer());
 	const mimeType = getImageMimeType(bytes);
 	if (!mimeType) return json({ error: 'Use a PNG, JPEG, or WebP image.' }, 415);
 
-	const id = saveSiteLogo(mimeType, bytes);
-	return json({ logoSrc: `/api/site-logo/${id}`, mimeType });
+	const id = await saveSiteLogo(mimeType, bytes);
+	const imageSrc = `/api/site-logo/${id}`;
+	return json({ imageSrc, logoSrc: imageSrc, mimeType });
 };

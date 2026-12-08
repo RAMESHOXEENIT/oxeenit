@@ -2,7 +2,7 @@
 import OxeenLayout from '../layouts/OxeenLayout.astro';
 import { getSiteContent } from '../lib/cms-store';
 
-const content = getSiteContent();
+const content = await getSiteContent();
 ---
 
 <OxeenLayout content={content}>
@@ -19,39 +19,251 @@ const content = getSiteContent();
 				<div class="hero-note"><b>{content.hero.noteLead}</b> {content.hero.noteText}</div>
 			</div>
 			<div class="visual" aria-label={content.hero.visualLabel}>
-				<div class="orbit"></div><div class="orbit two"></div><div class="core" aria-hidden="true">{content.hero.coreSymbol}</div>
-				{content.hero.nodes.map((node, index) => (
-					<div class:list={['node', `n${index + 1}`]}><i aria-hidden="true">{node.icon}</i> {node.title}<small>{node.description}</small></div>
+				<div class="hero-product" aria-label={content.hero.illustrationLabel}>
+					<div class="product-glow"></div>
+					<img class="contractor-banner-image" src={content.hero.imageSrc} alt={content.hero.imageAlt} />
+					{content.hero.nodes.map((node, index) => (
+						<div class:list={['node', `n${index + 1}`]}>
+							<i aria-hidden="true">{node.icon}</i>
+							<span><b>{node.title}</b><small>{node.description}</small></span>
+						</div>
+					))}
+					<svg class="contractor-animation" viewBox="0 0 360 330" role="img" aria-label={content.hero.imageAlt}>
+						<defs>
+							<linearGradient id="skin" x1="0" y1="0" x2="1" y2="1">
+								<stop stop-color="#ffc18a"/>
+								<stop offset=".55" stop-color="#f39a58"/>
+								<stop offset="1" stop-color="#c96c38"/>
+							</linearGradient>
+							<linearGradient id="shirt" x1=".2" y1="0" x2=".8" y2="1">
+								<stop stop-color="#1aa9e7"/>
+								<stop offset=".55" stop-color="#147ec1"/>
+								<stop offset="1" stop-color="#0b4d91"/>
+							</linearGradient>
+							<linearGradient id="overalls" x1="0" y1="0" x2="1" y2="1">
+								<stop stop-color="#205da1"/>
+								<stop offset=".6" stop-color="#153f78"/>
+								<stop offset="1" stop-color="#0b2a55"/>
+							</linearGradient>
+							<linearGradient id="helmet" x1=".15" y1=".1" x2=".8" y2="1">
+								<stop stop-color="#ffffff"/>
+								<stop offset=".55" stop-color="#e8f1f3"/>
+								<stop offset="1" stop-color="#aabac3"/>
+							</linearGradient>
+							<linearGradient id="phone" x1="0" y1="0" x2="1" y2="1">
+								<stop stop-color="#26394a"/>
+								<stop offset=".55" stop-color="#101925"/>
+								<stop offset="1" stop-color="#070c12"/>
+							</linearGradient>
+						</defs>
+						<g class="contractor-shadow">
+							<ellipse cx="202" cy="306" rx="118" ry="14" fill="#03101f" opacity=".58"/>
+						</g>
+						<g class="contractor-person">
+							<g class="contractor-legs">
+								<path d="M145 194c25-8 69-8 94 2l-2 73c-1 13-15 20-31 18l-12-61-11 61c-17 3-32-4-34-17z" fill="url(#overalls)"/>
+								<path d="M149 264h39l-5 31c-15 8-39 8-53-1 1-10 7-23 19-30z" fill="#9e5a32"/>
+								<path d="M216 264h30l13 24c-13 10-40 12-52 3z" fill="#9e5a32"/>
+								<path d="M130 287c17-7 39-6 54 3l-2 12c-20 8-42 7-58-2z" fill="#b66a3b"/>
+								<path d="M210 288c16-7 37-7 51 2l-3 12c-19 8-39 6-53-2z" fill="#b66a3b"/>
+								<path d="M129 300c21-2 39 1 54 7-21 6-42 5-58-2z" fill="#754324"/>
+								<path d="M208 300c19-2 37 1 51 7-19 6-39 5-54-2z" fill="#754324"/>
+							</g>
+							<g class="contractor-torso">
+								<path d="M139 139c25-23 86-27 119-2l25 66-16 41c-41 15-97 13-126-3l-17-67z" fill="url(#shirt)"/>
+								<path d="M153 132l48 31 43-31 14 29-21 17-36-17-38 18-22-18z" fill="#55bce6"/>
+								<path d="M168 151l33 22 33-22 13 73c-27 10-62 10-91 1z" fill="#1c75ae"/>
+								<path d="M201 173v68" stroke="#0b4d80" stroke-width="3"/>
+								<path d="M154 139l-5 72M252 140l6 70" stroke="#263f64" stroke-width="8"/>
+								<rect x="166" y="193" width="70" height="42" rx="7" fill="#174b82" stroke="#0d315f" stroke-width="3"/>
+								<rect x="176" y="198" width="49" height="18" rx="4" fill="#23699e"/>
+								<path d="M152 142l-11 50M250 142l12 49" fill="none" stroke="#2a75af" stroke-width="5"/>
+							</g>
+							<g class="contractor-arm-left">
+								<path d="M151 148c-27 9-48 31-53 59l-12 45 37 9 25-44 28-46z" fill="url(#shirt)"/>
+								<path d="M87 207c-17 8-23 23-17 38l15 25c11 6 29-1 34-13l9-31z" fill="url(#skin)"/>
+							</g>
+							<g class="contractor-arm-right">
+								<path d="M245 147c27 8 48 27 56 55l13 48-36 10-25-43-33-45z" fill="url(#shirt)"/>
+							</g>
+							<g class="contractor-head">
+								<ellipse cx="202" cy="94" rx="56" ry="63" fill="url(#skin)" stroke="#bb6638" stroke-width="2"/>
+								<ellipse cx="145" cy="110" rx="11" ry="19" fill="#e58d50"/>
+								<ellipse cx="258" cy="108" rx="11" ry="19" fill="#d77f46"/>
+								<path d="M155 75c7-43 77-54 98-5l-2 28c-29-13-61-17-96-7z" fill="#bd6b35"/>
+								<ellipse cx="180" cy="91" rx="17" ry="20" fill="#dff7ff"/>
+								<ellipse cx="225" cy="91" rx="17" ry="20" fill="#dff7ff"/>
+								<ellipse cx="180" cy="92" rx="9" ry="13" fill="#177db7"/>
+								<ellipse cx="225" cy="92" rx="9" ry="13" fill="#177db7"/>
+								<circle cx="180" cy="93" r="4" fill="#071820"/>
+								<circle cx="225" cy="93" r="4" fill="#071820"/>
+								<circle cx="183" cy="89" r="2" fill="#fff"/>
+								<circle cx="228" cy="89" r="2" fill="#fff"/>
+								<path d="M163 73c14-8 27-7 35-1M207 72c10-7 25-6 34 1" fill="none" stroke="#63351f" stroke-width="7" stroke-linecap="round"/>
+								<path d="M202 94l-7 28 15 3" fill="none" stroke="#b96a3c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+								<path d="M174 126c17 17 42 17 59-1-5 27-51 31-59 1z" fill="#fff" stroke="#9d5232" stroke-width="3"/>
+								<path d="M169 118c18 27 49 31 68 1" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+								<path d="M169 118c19 30 50 34 69-1" fill="none" stroke="#a04f33" stroke-width="3" stroke-linecap="round"/>
+							</g>
+							<g class="contractor-phone">
+								<rect x="65" y="136" width="72" height="118" rx="12" fill="url(#phone)" stroke="#52616d" stroke-width="5"/>
+								<rect x="72" y="145" width="58" height="96" rx="7" fill="#07111b"/>
+								<rect x="87" y="149" width="28" height="5" rx="3" fill="#4e5c66"/>
+								<text x="101" y="172" text-anchor="middle" fill="#dcecf2" font-size="8" font-family="Arial">048209023</text>
+								<g fill="#26394a">
+									<circle cx="85" cy="185" r="11"/><circle cx="101" cy="185" r="11"/><circle cx="117" cy="185" r="11"/>
+									<circle cx="85" cy="205" r="11"/><circle cx="101" cy="205" r="11"/><circle cx="117" cy="205" r="11"/>
+									<circle cx="85" cy="225" r="11"/><circle cx="101" cy="225" r="11"/><circle cx="117" cy="225" r="11"/>
+								</g>
+								<g fill="#76909e" font-size="9" text-anchor="middle" font-family="Arial">
+									<text x="85" y="188">1</text><text x="101" y="188">2</text><text x="117" y="188">3</text>
+									<text x="85" y="208">4</text><text x="101" y="208">5</text><text x="117" y="208">6</text>
+									<text x="85" y="228">7</text><text x="101" y="228">8</text><text x="117" y="228">9</text>
+								</g>
+								<circle cx="101" cy="231" r="8" fill="#1a8b58"/>
+								<path d="M96 231c4-5 8-4 11 0-3 4-7 4-11 0z" fill="#61d69a"/>
+							</g>
+							<g class="contractor-pointing-hand">
+								<path d="M264 249c18-2 39-12 55-25l24-19c8-6 18-1 16 8l-16 22-11 20c-17 20-42 31-68 27z" fill="url(#skin)" stroke="#bd693d" stroke-width="2"/>
+								<path d="M299 226l28-35c5-7 14-4 14 4l-5 16 20-18c7-6 15 2 9 9l-24 29c-9 11-20 16-38 14z" fill="url(#skin)" stroke="#bd693d" stroke-width="2"/>
+							</g>
+							<g class="contractor-helmet">
+								<path d="M111 51c7-38 41-58 82-53 34 4 58 25 64 58-48-18-97-18-146-5z" fill="url(#helmet)" stroke="#839da9" stroke-width="3"/>
+								<path d="M113 51c38-18 95-21 143 4l-1 16c-48-13-97-12-146 5z" fill="#dfe9eb" stroke="#8199a5" stroke-width="3"/>
+								<ellipse cx="186" cy="67" rx="89" ry="17" fill="#eef4f5" stroke="#8199a5" stroke-width="4"/>
+								<path d="M126 49c15-27 42-40 74-38M151 45c9-19 26-30 49-32" fill="none" stroke="#fff" stroke-width="5" opacity=".8"/>
+								<rect x="226" y="49" width="35" height="20" rx="5" fill="#d4dee1" stroke="#8199a5" stroke-width="3"/>
+							</g>
+						</g>
+					</svg>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<div class="brand-trust">
+		<div class="wrap">
+			<div class="brand-trust-label">{content.brandTrust.label}</div>
+			<div class="brand-marquee" aria-label={content.brandTrust.ariaLabel}>
+				<div class="brand-track">
+					{[...content.brandTrust.items, ...content.brandTrust.items].map((brand) => (
+						<div class="brand-logo"><b>{brand.name}</b><span>{brand.specialty}</span></div>
+					))}
+				</div>
+			</div>
+			<div class="brand-progress"><span></span></div>
+		</div>
+	</div>
+
+	<section class="work-preview" aria-labelledby="work-title">
+		<div class="wrap">
+			<div class="section-head compact">
+				<div class="tag">{content.portfolio.eyebrow}</div>
+				<h2 id="work-title">{content.portfolio.title}</h2>
+				<p>{content.portfolio.description}</p>
+			</div>
+			<div class="work-grid" aria-label={content.portfolio.ariaLabel}>
+				{content.portfolio.items.map((project) => (
+					<a class="work-card" href={project.url} target="_blank" rel="noopener noreferrer" aria-label={`${content.portfolio.visitLabel} ${project.title} website`}>
+						<div class="project-browser">
+							<div class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+							<span class="browser-address">{new URL(project.url).hostname}</span>
+							<span class="browser-external" aria-hidden="true">↗</span>
+						</div>
+						<div class="project-preview">
+							{project.previewImage ? (
+								<div class="coach-preview">
+									<img src={project.previewImage} alt={project.previewImageAlt} loading="lazy" />
+									<div class="coach-preview-copy">
+										<small>{project.previewEyebrow}</small>
+										<strong>{project.previewHeadline}</strong>
+										<span>{project.previewCta}</span>
+									</div>
+								</div>
+							) : (
+								<iframe
+									src={project.url}
+									title={`${project.title} website preview`}
+									loading="lazy"
+									referrerpolicy="no-referrer"
+									sandbox="allow-scripts allow-same-origin allow-forms"
+								></iframe>
+							)}
+							<div class="preview-fade" aria-hidden="true"></div>
+						</div>
+						<div class="project-info">
+							<div>
+								<h3>{project.title}</h3>
+								<div class="project-meta"><span>{project.category}</span><small>{project.location}</small></div>
+							</div>
+							<span class="project-link" aria-hidden="true">↗</span>
+						</div>
+					</a>
+				))}
+			</div>
+			<a class="btn work-cta" href="#contact">{content.portfolio.cta} <span aria-hidden="true">↗</span></a>
+		</div>
+	</section>
+
+	<section class="proof-preview" aria-labelledby="proof-title">
+		<div class="wrap">
+			<div class="section-head compact">
+				<h2 id="proof-title">{content.testimonials.title}</h2>
+			</div>
+			<div class="proof-carousel" id="proofCarousel" role="region" aria-roledescription="carousel" aria-label={content.testimonials.ariaLabel}>
+				<button class="proof-arrow proof-prev" type="button" aria-label={content.testimonials.previousLabel}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg></button>
+				<div class="proof-viewport">
+					<div class="proof-track" role="list">
+						{content.testimonials.items.map((testimonial) => (
+							<article class="proof-card" role="listitem">
+								<div class="proof-rating" aria-label={testimonial.ratingLabel}>{testimonial.rating}</div>
+								<p>{testimonial.quote}</p>
+								<b>{testimonial.attribution}</b>
+							</article>
+						))}
+					</div>
+				</div>
+				<button class="proof-arrow proof-next" type="button" aria-label={content.testimonials.nextLabel}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></button>
+			</div>
+			<div class="proof-dots" role="group" aria-label={content.testimonials.dotsLabel}>
+				{content.testimonials.items.map((_, index) => (
+					<button class:list={['proof-dot', index === 0 && 'active']} type="button" aria-label={`${content.testimonials.startLabel} ${index + 1}`} aria-current={index === 0 ? 'true' : undefined}></button>
 				))}
 			</div>
 		</div>
 	</section>
 
-	<div class="trust">
-		<div class="wrap trust-inner">
-			<span class="trust-label">{content.trust.label}</span>
-			{content.trust.items.map((item) => <span class="trust-item">{item}</span>)}
-		</div>
-	</div>
-
-	<section id="about">
-		<div class="wrap about-grid">
-			<div>
+	<section id="about" class="about-section">
+		<div class="wrap about-wrap">
+			<div class="about-intro">
 				<div class="tag">{content.about.eyebrow}</div>
 				<h2>{content.about.title}</h2>
-				{content.about.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
-				{content.about.points.map((point) => <div class="check"><b aria-hidden="true">✓</b> {point}</div>)}
-				<a class="btn" href="#contact">{content.about.cta} <span aria-hidden="true">↗</span></a>
+				<p>{content.about.paragraphs[0]}</p>
 			</div>
-			<div class="architecture">
-				<div class="arch-title">{content.about.architectureTitle}</div>
-				{content.about.layers.map((layer, index) => (
-					<div class="layer-group">
-						<div class="arch-layer"><strong>{layer.title}</strong><small>{layer.description}</small></div>
-						{index < content.about.layers.length - 1 && <div class="arch-arrow" aria-hidden="true">↓</div>}
-					</div>
-				))}
-				<p class="architecture-note">{content.about.architectureNote}</p>
+			<div class="about-grid">
+				<div class="architecture">
+					<div class="arch-toolbar" aria-hidden="true"><span class="arch-window-dots"><i></i><i></i><i></i></span><span>{content.about.architectureLabel}</span><b>{content.about.architectureStatus}</b></div>
+					<div class="arch-title">{content.about.architectureTitle}</div>
+					{content.about.layers.map((layer, index) => (
+						<div class="layer-group">
+							<div class="arch-layer"><strong>{layer.title}</strong><small>{layer.description}</small></div>
+							{index < content.about.layers.length - 1 && <div class="arch-arrow" aria-hidden="true">↓</div>}
+						</div>
+					))}
+					<p class="architecture-note">{content.about.architectureNote}</p>
+				</div>
+				<div class="about-feature">
+					<div class="about-step"><span>01</span><i aria-hidden="true"></i><small>{content.about.approachLabel}</small></div>
+					<h3>{content.about.approachTitle}</h3>
+					<p>{content.about.paragraphs[1]}</p>
+					<details class="about-details" open>
+						<summary>{content.about.approachDetailsLabel}</summary>
+						<div class="about-feature-list">
+							{content.about.points.map((point) => <div class="about-feature-point"><span aria-hidden="true">✓</span>{point}</div>)}
+						</div>
+					</details>
+					<a class="btn about-cta" href="#contact">{content.about.cta} <span aria-hidden="true">↗</span></a>
+				</div>
 			</div>
 		</div>
 	</section>
@@ -84,23 +296,28 @@ const content = getSiteContent();
 				<p>{content.industries.description}</p>
 			</div>
 			<div class="industry-grid">
-				{content.industries.items.map((industry) => (
-					<article class="industry"><span aria-hidden="true">{industry.icon}</span><h3>{industry.title}</h3><p>{industry.description}</p></article>
+				{content.industries.items.map((industry, index) => (
+					<article class="industry"><span class="industry-number" aria-hidden="true">{index + 1}</span><h3>{industry.title}</h3><p>{industry.description}</p></article>
 				))}
 			</div>
 		</div>
 	</section>
 
-	<section id="process">
-		<div class="wrap">
+	<section id="process" class="process-section">
+		<div class="wrap process-layout">
 			<div class="section-head">
 				<div class="tag">{content.process.eyebrow}</div>
 				<h2>{content.process.title}</h2>
 				<p>{content.process.description}</p>
 			</div>
 			<div class="process-grid">
-				{content.process.steps.map((step) => (
-					<article class="step"><div class="step-num">{step.label}</div><h3>{step.title}</h3><p>{step.description}</p></article>
+				{content.process.steps.map((step, index) => (
+					<article class="step">
+						<div class="step-marker" aria-hidden="true">{index + 1}</div>
+						<div class="step-label">{step.label.replace(/^\d+\s*\/\s*/, '')}</div>
+						<h3>{step.title}</h3>
+						<p>{step.description}</p>
+					</article>
 				))}
 			</div>
 		</div>
@@ -133,7 +350,7 @@ const content = getSiteContent();
 		</div>
 	</section>
 
-	<section id="contact">
+	<section id="contact" class="contact-section">
 		<div class="wrap contact-grid">
 			<div class="contact-info">
 				<div class="eyebrow">{content.contact.eyebrow}</div>
@@ -148,13 +365,20 @@ const content = getSiteContent();
 			<div class="formbox">
 				<h2>{content.contact.formTitle}</h2>
 				<p>{content.contact.formDescription}</p>
-				<form id="contactForm">
+				<form
+					id="contactForm"
+					data-sending-message={content.contact.sendingMessage}
+					data-failure-message={content.contact.failureMessage}
+					data-success-message={content.contact.successMessage}
+					data-success-stored-message={content.contact.successStoredMessage}
+					data-network-error-message={content.contact.networkErrorMessage}
+				>
 					<div class="formrow">
-						<div class="field"><label for="name">{content.contact.nameLabel}</label><input id="name" name="name" required autocomplete="name" placeholder="Full name" /></div>
-						<div class="field"><label for="email">{content.contact.emailFieldLabel}</label><input id="email" name="email" type="email" required autocomplete="email" placeholder="you@company.com" /></div>
+						<div class="field"><label for="name">{content.contact.nameLabel}</label><input id="name" name="name" required autocomplete="name" placeholder={content.contact.namePlaceholder} /></div>
+						<div class="field"><label for="email">{content.contact.emailFieldLabel}</label><input id="email" name="email" type="email" required autocomplete="email" placeholder={content.contact.emailPlaceholder} /></div>
 					</div>
 					<div class="formrow">
-						<div class="field"><label for="company">{content.contact.companyLabel}</label><input id="company" name="company" autocomplete="organization" placeholder="Company name" /></div>
+						<div class="field"><label for="company">{content.contact.companyLabel}</label><input id="company" name="company" autocomplete="organization" placeholder={content.contact.companyPlaceholder} /></div>
 						<div class="field">
 							<label for="service">{content.contact.serviceLabel}</label>
 							<select id="service" name="service">
@@ -162,8 +386,8 @@ const content = getSiteContent();
 							</select>
 						</div>
 					</div>
-					<div class="field"><label for="message">{content.contact.messageLabel}</label><textarea id="message" name="message" required placeholder="What are you trying to achieve?"></textarea></div>
-					<button class="btn submit-btn" type="submit">{content.contact.submitLabel} <span aria-hidden="true">↗</span></button>
+					<div class="field"><label for="message">{content.contact.messageLabel}</label><textarea id="message" name="message" required placeholder={content.contact.messagePlaceholder}></textarea></div>
+					<button class="btn submit-btn" type="submit"><span class="submit-label">{content.contact.submitLabel} <span aria-hidden="true">↗</span></span></button>
 					<p class="form-privacy">{content.contact.privacyNote}</p>
 					<div class="form-status" id="formStatus" role="status" aria-live="polite" hidden></div>
 				</form>
@@ -184,6 +408,84 @@ const content = getSiteContent();
 		});
 	});
 
+	const contactSection = document.querySelector<HTMLElement>('.contact-section');
+	if (contactSection && 'IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		contactSection.classList.add('contact-reveal-ready');
+		const contactObserver = new IntersectionObserver((entries, observer) => {
+			entries.forEach((entry) => {
+				if (entry.isIntersecting) {
+					entry.target.classList.add('is-visible');
+					observer.unobserve(entry.target);
+				}
+			});
+		}, { threshold: 0.12 });
+		contactSection.querySelectorAll<HTMLElement>('.contact-info, .formbox').forEach((panel) => contactObserver.observe(panel));
+	}
+
+	const proofCarousel = document.querySelector<HTMLElement>('#proofCarousel');
+	const proofTrack = proofCarousel?.querySelector<HTMLElement>('.proof-track');
+	const proofSlides = Array.from(proofTrack?.children ?? []) as HTMLElement[];
+	const proofDots = Array.from(document.querySelectorAll<HTMLButtonElement>('.proof-dot'));
+	const proofPrevious = proofCarousel?.querySelector<HTMLButtonElement>('.proof-prev');
+	const proofNext = proofCarousel?.querySelector<HTMLButtonElement>('.proof-next');
+
+	if (proofCarousel && proofTrack && proofSlides.length && proofDots.length === proofSlides.length && proofPrevious && proofNext) {
+		const slideCount = proofSlides.length;
+		const basePosition = slideCount;
+		let currentPosition = basePosition;
+		let autoplayTimer: number | undefined;
+		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+		for (let copy = 0; copy < 2; copy++) {
+			proofSlides.forEach((slide) => {
+				const clone = slide.cloneNode(true) as HTMLElement;
+				clone.setAttribute('aria-hidden', 'true');
+				clone.setAttribute('role', 'presentation');
+				proofTrack.append(clone);
+			});
+		}
+
+		const updateDots = () => {
+			const activeSlide = (currentPosition - basePosition + slideCount) % slideCount;
+			proofDots.forEach((dot, index) => {
+				if (index === activeSlide) dot.setAttribute('aria-current', 'true');
+				else dot.removeAttribute('aria-current');
+				dot.classList.toggle('active', index === activeSlide);
+			});
+		};
+		const setPosition = (position: number, animate = true) => {
+			if (reducedMotion && position >= basePosition + slideCount) position = basePosition;
+			else if (reducedMotion && position < basePosition) position = basePosition + slideCount - 1;
+			currentPosition = position;
+			proofTrack.style.transition = animate && !reducedMotion ? '' : 'none';
+			proofTrack.style.transform = `translateX(-${position * (100 / proofTrack.children.length)}%)`;
+			updateDots();
+		};
+		const stopAutoplay = () => {
+			if (autoplayTimer !== undefined) window.clearInterval(autoplayTimer);
+			autoplayTimer = undefined;
+		};
+		const startAutoplay = () => {
+			if (!reducedMotion && autoplayTimer === undefined) {
+				autoplayTimer = window.setInterval(() => setPosition(currentPosition + 1), 6000);
+			}
+		};
+
+		proofTrack.addEventListener('transitionend', () => {
+			if (currentPosition >= basePosition + slideCount) setPosition(basePosition, false);
+			else if (currentPosition < basePosition) setPosition(basePosition + slideCount - 1, false);
+		});
+		proofPrevious.addEventListener('click', () => setPosition(currentPosition - 1));
+		proofNext.addEventListener('click', () => setPosition(currentPosition + 1));
+		proofDots.forEach((dot, index) => dot.addEventListener('click', () => setPosition(basePosition + index)));
+		proofCarousel.addEventListener('pointerenter', stopAutoplay);
+		proofCarousel.addEventListener('pointerleave', startAutoplay);
+		proofCarousel.addEventListener('focusin', stopAutoplay);
+		proofCarousel.addEventListener('focusout', startAutoplay);
+		setPosition(currentPosition, false);
+		startAutoplay();
+	}
+
 	const form = document.querySelector<HTMLFormElement>('#contactForm');
 	const formStatus = document.querySelector<HTMLElement>('#formStatus');
 	form?.addEventListener('submit', async (event) => {
@@ -195,7 +497,7 @@ const content = getSiteContent();
 		if (submitButton) submitButton.disabled = true;
 		formStatus.hidden = false;
 		formStatus.className = 'form-status';
-		formStatus.textContent = 'Sending your inquiry…';
+		formStatus.textContent = form.dataset.sendingMessage ?? '';
 
 		try {
 			const response = await fetch('/api/inquiries', {
@@ -206,21 +508,23 @@ const content = getSiteContent();
 			const result = await response.json() as { error?: string; saved?: boolean; emailNotificationSent?: boolean };
 			if (!response.ok) {
 				formStatus.className = 'form-status error';
-				formStatus.textContent = result.error ?? 'We could not save your inquiry. Please try again or email wowzdeveloper@gmail.com.';
+				formStatus.textContent = result.error ?? form.dataset.failureMessage ?? '';
 				return;
 			}
-			if (!result.saved) throw new Error('The inquiry could not be saved.');
+			if (!result.saved) throw new Error(form.dataset.failureMessage ?? '');
 			formStatus.className = 'form-status success';
 			formStatus.textContent = result.emailNotificationSent
-				? 'Thank you. Your inquiry was received and the team was notified.'
-				: 'Thank you. Your inquiry was received and is available to our team.';
+				? form.dataset.successMessage ?? ''
+				: form.dataset.successStoredMessage ?? '';
 			form.reset();
 		} catch (error) {
 			console.error('Inquiry submission failed.', error);
 			formStatus.className = 'form-status error';
-			formStatus.textContent = error instanceof Error
-				? error.message
-				: 'A network error prevented your inquiry from being saved. Please try again.';
+			formStatus.textContent = error instanceof TypeError
+				? form.dataset.networkErrorMessage ?? ''
+				: error instanceof Error
+					? error.message
+					: form.dataset.failureMessage ?? '';
 		} finally {
 			if (submitButton) submitButton.disabled = false;
 		}
@@ -228,6 +532,328 @@ const content = getSiteContent();
 </script>
 
 <style is:global>
+	main > section:not(.hero):not(.proof-preview):not(.cta-section) { position: relative; }
+	main > section:not(.hero):not(.proof-preview):not(.cta-section)::after {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		height: 12px;
+		background-image: radial-gradient(circle, #20d5ec 0 2px, #20d5ec66 3px, transparent 3.5px), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 12' preserveAspectRatio='none'%3E%3Cpath d='M0 6 H1200' fill='none' stroke='%23145a70' stroke-width='0.8'/%3E%3C/svg%3E");
+		background-repeat: no-repeat;
+		background-position: 0 50%, 0 50%;
+		background-size: 6px 6px, 100% 12px;
+		filter: drop-shadow(0 0 3px #20cce744);
+		content: "";
+		animation: sectionBorderTravel 8s ease-in-out infinite alternate;
+		pointer-events: none;
+	}
+	main > section:not(.hero):not(.proof-preview):not(.cta-section):nth-of-type(3n)::after { animation-delay: -2s; }
+	main > section:not(.hero):not(.proof-preview):not(.cta-section):nth-of-type(3n + 1)::after { animation-delay: -4s; }
+	@keyframes sectionBorderTravel {
+		0% { background-position: 0% 50%, 0 50%; opacity: .7; }
+		50% { background-position: 50% 50%, 0 50%; opacity: 1; }
+		100% { background-position: 100% 50%, 0 50%; opacity: .7; }
+	}
+	.services {
+		position: relative;
+		isolation: isolate;
+		overflow: hidden;
+		background: radial-gradient(ellipse at 50% 0%, #14253a 0%, transparent 58%), #080d16 !important;
+		color: #f5f8fc;
+	}
+	.services::before { position: absolute; z-index: -1; right: -170px; bottom: -240px; width: 520px; height: 520px; border-radius: 50%; background: radial-gradient(circle, #0ba8c71a, transparent 70%); content: ""; }
+	.services .wrap { position: relative; z-index: 1; }
+	.services .section-head { margin-bottom: 36px; }
+	.services .section-head .tag { display: inline-flex; padding: 6px 11px; border: 1px solid #1b5363; border-radius: 999px; background: #0e222c; color: #51d4e5; font-size: 9px; font-weight: 800; letter-spacing: 1.5px; }
+	.services .section-head h2 { color: #f5f8fc; }
+	.services .section-head p { color: #aab8ca; }
+	.services .cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
+	.services .service-card { display: flex; flex: 0 1 calc(25% - 14px); flex-direction: column; align-items: center; max-width: calc(25% - 14px); min-height: 232px; padding: 24px 20px 21px; border: 1px solid #29384b; border-radius: 14px; background: linear-gradient(145deg, #141e2e, #101824); box-shadow: 0 16px 36px #0003; text-align: center; transition: transform .22s ease, border-color .22s ease, background .22s ease, box-shadow .22s ease; }
+	.services .service-card:hover { transform: translateY(-4px); border-color: #256d83; background: linear-gradient(145deg, #172638, #111c2a); box-shadow: 0 20px 42px #0005; }
+	.services .ico { display: grid; width: 48px; height: 48px; place-items: center; margin: 0 auto 17px; border: 1px solid #1b5363; border-radius: 11px; background: #103c4a; color: #48d2e5; font-size: 22px; }
+	.services .service-card h3 { margin: 0 0 8px; color: #f2f6fb; font-size: 14px; line-height: 1.45; }
+	.services .service-card p { flex: 1; margin: 0; color: #b2bfce; font-size: 11px; line-height: 1.7; }
+	.services .learn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; margin-top: 15px; color: #42d0e3; font-size: 10px; font-weight: 800; }
+	.services .learn:hover { color: #9aeafa; }
+	.services .learn:focus-visible { outline: 2px solid #51d4e5; outline-offset: 4px; }
+	@media (max-width: 900px) {
+		.services .service-card { flex-basis: calc(33.333% - 12px); max-width: calc(33.333% - 12px); }
+	}
+	@media (max-width: 600px) {
+		.services .service-card { flex-basis: calc(50% - 9px); max-width: calc(50% - 9px); min-height: 224px; padding: 20px 16px; }
+	}
+	@media (max-width: 440px) {
+		.services .service-card { flex-basis: 100%; max-width: 100%; min-height: 0; }
+	}
+	.industries {
+		position: relative;
+		isolation: isolate;
+		overflow: hidden;
+		background: radial-gradient(ellipse at 50% 0%, #14253a 0%, transparent 58%), #080d16 !important;
+		color: #f5f8fc;
+	}
+	.industries::before { position: absolute; z-index: -1; left: -180px; bottom: -240px; width: 520px; height: 520px; border-radius: 50%; background: radial-gradient(circle, #0ba8c71a, transparent 70%); content: ""; }
+	.industries .wrap { position: relative; z-index: 1; }
+	.industries .section-head { margin-bottom: 42px; }
+	.industries .section-head .tag { display: inline-flex; padding: 6px 11px; border: 1px solid #1b5363; border-radius: 999px; background: #0e222c; color: #51d4e5; font-size: 9px; font-weight: 800; letter-spacing: 1.5px; }
+	.industries .section-head h2 { color: #f5f8fc; }
+	.industries .section-head p { color: #aab8ca; }
+	.industries .industry-grid { position: relative; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+	.industries .industry-grid::before { position: absolute; top: 32px; right: 12.5%; left: 12.5%; border-top: 1px dotted #1686a1; content: ""; }
+	.industries .industry { position: relative; display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: transparent; text-align: center; }
+	.industries .industry-number { position: relative; z-index: 1; display: grid; width: 64px; height: 64px; place-items: center; margin-bottom: 20px; border: 1px solid #32cdeb; border-radius: 50%; background: linear-gradient(135deg, #18c8e8, #159feb); box-shadow: 0 8px 26px #10b7dc30; color: white; font-size: 19px; font-weight: 800; }
+	.industries .industry h3 { display: flex; min-height: 45px; align-items: center; justify-content: center; margin: 0 0 12px; color: #f4f7fc; font-size: 15px; line-height: 1.35; }
+	.industries .industry p { display: flex; width: 100%; min-height: 150px; align-items: center; justify-content: center; margin: 0; padding: 21px; border: 1px solid #202d40; border-radius: 13px; background: linear-gradient(145deg, #121c2b, #0d141f); box-shadow: 0 16px 36px #0003; color: #bcc7d5; font-size: 12px; line-height: 1.75; text-align: center; }
+	@media (max-width: 900px) {
+		.industries .industry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		.industries .industry-grid::before { display: none; }
+	}
+	@media (max-width: 600px) {
+		.industries .industry-grid { grid-template-columns: 1fr; gap: 28px; }
+		.industries .industry { width: 100%; max-width: 420px; margin: 0 auto; }
+		.industries .industry p { min-height: 110px; }
+	}
+	.process-section {
+		position: relative;
+		overflow: hidden;
+		background: linear-gradient(135deg, #f8fafd, #edf3fa) !important;
+		color: #14213a;
+	}
+	.process-section::before { position: absolute; top: -240px; right: -190px; width: 520px; height: 520px; border-radius: 50%; background: radial-gradient(circle, #4b9ee111, transparent 70%); content: ""; pointer-events: none; }
+	.process-layout { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(260px, .82fr) minmax(0, 1.18fr); align-items: center; gap: clamp(36px, 6vw, 82px); }
+	.process-section .section-head { max-width: 440px; margin: 0; text-align: left; }
+	.process-section .section-head .tag { color: #2585c5; }
+	.process-section .section-head h2 { color: #11213b; }
+	.process-section .section-head p { color: #64748b; }
+	.process-section .process-grid { position: relative; display: grid; grid-template-columns: 1fr; gap: 13px; }
+	.process-section .process-grid::before { position: absolute; top: 41px; bottom: 41px; left: 42px; border-left: 1px dashed #b5c8dc; content: ""; }
+	.process-section .step { position: relative; z-index: 1; display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: start; column-gap: 16px; padding: 17px; border: 1px solid #dfe7f1; border-radius: 13px; background: #fff; box-shadow: 0 12px 30px #17365b0b; text-align: left; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+	.process-section .step:hover { transform: translateX(3px); border-color: #b7cde3; box-shadow: 0 17px 34px #17365b12; }
+	.process-section .step-marker { grid-row: 1 / 4; display: grid; width: 50px; height: 50px; place-items: center; border: 1px solid #d7e5f4; border-radius: 13px; background: linear-gradient(145deg, #edf6ff, #e5f0fc); color: #2489c7; font-size: 14px; font-weight: 850; }
+	.process-section .step-label { grid-column: 2; margin: 1px 0 5px; color: #308bc5; font-size: 9px; font-weight: 850; letter-spacing: 1.1px; }
+	.process-section .step h3 { grid-column: 2; margin: 0 0 6px; color: #172945; font-size: 15px; line-height: 1.4; }
+	.process-section .step p { grid-column: 2; margin: 0; color: #64748b; font-size: 11px; line-height: 1.7; }
+	@media (max-width: 900px) {
+		.process-layout { grid-template-columns: 1fr; gap: 32px; }
+		.process-section .section-head { max-width: 660px; text-align: center; margin: 0 auto; }
+		.process-section .process-grid { max-width: 700px; width: 100%; margin: 0 auto; }
+	}
+	@media (max-width: 600px) {
+		.process-section .process-grid { gap: 10px; }
+		.process-section .step { grid-template-columns: 44px minmax(0, 1fr); column-gap: 12px; padding: 14px; }
+		.process-section .process-grid::before { left: 36px; }
+		.process-section .step-marker { width: 44px; height: 44px; }
+	}
+	.faq {
+		position: relative;
+		isolation: isolate;
+		overflow: hidden;
+		background: radial-gradient(ellipse at 50% 0%, #14253a 0%, transparent 58%), #080d16 !important;
+		color: #f5f8fc;
+	}
+	.faq::before { position: absolute; z-index: -1; top: -260px; left: -180px; width: 520px; height: 520px; border-radius: 50%; background: radial-gradient(circle, #0ba8c71a, transparent 70%); content: ""; }
+	.faq .wrap { position: relative; z-index: 1; }
+	.faq .section-head { margin-bottom: 38px; }
+	.faq .section-head .tag { display: inline-flex; padding: 6px 11px; border: 1px solid #1b5363; border-radius: 999px; background: #0e222c; color: #51d4e5; font-size: 9px; font-weight: 800; letter-spacing: 1.5px; }
+	.faq .section-head h2 { background: linear-gradient(90deg, #f8fafc 18%, #45d5e8 50%, #f8fafc 82%); background-clip: text; color: transparent; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+	.faq .section-head p { color: #aab8ca; }
+	.faq-list { display: grid; max-width: 800px; gap: 12px; margin: auto; }
+	.faq .faq-item { overflow: hidden; border: 1px solid #27394b; border-radius: 15px; background: linear-gradient(110deg, #1a2432, #202b39); box-shadow: 0 12px 30px #0003; transition: border-color .2s, box-shadow .2s, transform .2s; }
+	.faq .faq-item:hover { transform: translateY(-1px); border-color: #256d83; box-shadow: 0 16px 34px #0004; }
+	.faq .faq-item.open { border-color: #1b687c; }
+	.faq .faq-q { min-height: 76px; align-items: center; gap: 18px; padding: 17px 22px; color: #f2f6fb; font-size: 13px; font-weight: 650; }
+	.faq .faq-q:hover { color: white; }
+	.faq .faq-icon { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border-radius: 50%; background: linear-gradient(135deg, #16c9e8, #109cf0); box-shadow: 0 6px 18px #00b8e63b; color: white; font-size: 21px; font-weight: 500; line-height: 1; transition: transform .2s, box-shadow .2s; }
+	.faq .faq-q:hover .faq-icon { transform: scale(1.06); box-shadow: 0 8px 22px #00b8e65c; }
+	.faq .faq-item.open .faq-icon { background: linear-gradient(135deg, #168fae, #137bc1); }
+	.faq .faq-a { padding: 0 78px 21px 22px; color: #bdc9d7; font-size: 12px; line-height: 1.8; }
+	.contact-section {
+		position: relative;
+		isolation: isolate;
+		overflow: hidden;
+		background: radial-gradient(ellipse at 82% 18%, #12385b 0%, transparent 36%), #080d16 !important;
+		color: #f5f8fc;
+	}
+	.contact-section::before { position: absolute; z-index: -1; top: -240px; left: -180px; width: 520px; height: 520px; border-radius: 50%; background: radial-gradient(circle, #18c5de25, transparent 70%); animation: contactAura 11s ease-in-out infinite alternate; content: ""; pointer-events: none; }
+	.contact-section .wrap { position: relative; z-index: 1; }
+	.contact-section .contact-grid { grid-template-columns: .9fr 1.1fr; align-items: stretch; gap: 24px; }
+	.contact-section .contact-info, .contact-section .formbox { position: relative; overflow: hidden; border: 1px solid #ffffff19; border-radius: 18px; box-shadow: 0 24px 60px #0005; transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1), border-color .25s, box-shadow .25s; }
+	.contact-section .contact-info { padding: clamp(24px, 3vw, 36px); background: linear-gradient(145deg, #10213b, #0d1828); }
+	.contact-section .contact-info::before { position: absolute; top: -100px; right: -120px; width: 280px; height: 280px; border-radius: 50%; background: radial-gradient(circle, #1ba9c525, transparent 72%); content: ""; pointer-events: none; }
+	.contact-section .contact-info > * { position: relative; z-index: 1; }
+	.contact-section .contact-info .eyebrow { display: inline-flex; padding: 7px 12px; border: 1px solid #25677a; border-radius: 999px; background: #123143; color: #64d9e8; font-size: 9px; font-weight: 800; letter-spacing: 1.3px; text-transform: uppercase; }
+	.contact-section .contact-info h2 { color: #f8fafc; font-size: clamp(28px, 3vw, 36px); letter-spacing: -.8px; }
+	.contact-section .contact-info > p { color: #bdc9d8; font-size: 13px; line-height: 1.8; }
+	.contact-section .contact-line { margin-top: 17px; padding-top: 13px; border-top: 1px solid #ffffff15; color: #e4edf7; font-size: 12px; }
+	.contact-section .contact-line small { color: #70d6e5; font-size: 9px; font-weight: 800; letter-spacing: 1.15px; }
+	.contact-section .contact-line a { color: #f2f7fc; text-decoration: none; transition: color .2s; }
+	.contact-section .contact-line a:hover { color: #60d9ea; }
+	.contact-section .formbox { padding: clamp(24px, 3vw, 36px); border-color: #2a4158; background: linear-gradient(145deg, #111e2e, #0d1724); }
+	.contact-section .formbox:hover { border-color: #286980; box-shadow: 0 28px 68px #0006; }
+	.contact-section .formbox h2 { color: #f7fafc; font-size: 23px; }
+	.contact-section .formbox > p { color: #aab8ca; line-height: 1.7; }
+	.contact-section .field label { color: #c3cfdd; }
+	.contact-section .field input, .contact-section .field select, .contact-section .field textarea { border-color: #30455d; border-radius: 9px; background: #0a1421; color: #f2f7fb; transition: border-color .2s, box-shadow .2s, background .2s; }
+	.contact-section .field input::placeholder, .contact-section .field textarea::placeholder { color: #778ba3; }
+	.contact-section .field input:hover, .contact-section .field select:hover, .contact-section .field textarea:hover { border-color: #4b6a87; }
+	.contact-section .field input:focus, .contact-section .field select:focus, .contact-section .field textarea:focus { border-color: #22bfd6; outline: none; background: #0c1928; box-shadow: 0 0 0 3px #22bfd629, 0 8px 18px #0002; }
+	.contact-section .field select option { background: #0a1421; color: #f2f7fb; }
+	.contact-section .formbox .submit-btn { position: relative; overflow: hidden; isolation: isolate; width: 100%; border: 1px solid #38cde1; background: linear-gradient(100deg, #117fba, #10b7cb); box-shadow: 0 10px 24px #069cb43b; transition: transform .2s, box-shadow .2s, filter .2s; }
+	.contact-section .formbox .submit-btn::before { position: absolute; z-index: 0; top: -40%; bottom: -40%; left: -45%; width: 35%; background: linear-gradient(90deg, transparent, #ffffff60, transparent); content: ""; transform: skewX(-20deg); transition: left .65s ease; pointer-events: none; }
+	.contact-section .formbox .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 30px #069cb455; filter: brightness(1.08); }
+	.contact-section .formbox .submit-btn:hover::before { left: 115%; }
+	.contact-section .formbox .submit-label { position: relative; z-index: 1; }
+	.contact-section .form-privacy { color: #8395ab; }
+	.contact-section .form-status { border-color: #31516a; background: #132337; color: #d7e7f2; }
+	.contact-section .form-status.success { display: block; border-color: #237258; background: #102b24; color: #a8edcd; }
+	.contact-section .form-status.error { display: block; border-color: #8c4a4b; background: #321c23; color: #ffcbca; }
+	.contact-section.contact-reveal-ready .contact-info, .contact-section.contact-reveal-ready .formbox { opacity: 0; transform: translateY(22px); }
+	.contact-section.contact-reveal-ready .contact-info.is-visible, .contact-section.contact-reveal-ready .formbox.is-visible { opacity: 1; transform: translateY(0); }
+	.contact-section.contact-reveal-ready .formbox { transition-delay: 130ms; }
+	@keyframes contactAura { from { transform: translate3d(-12px, -8px, 0) scale(.96); opacity: .7; } to { transform: translate3d(22px, 18px, 0) scale(1.06); opacity: 1; } }
+	@media (max-width: 900px) { .contact-section .contact-grid { grid-template-columns: 1fr; max-width: 700px; margin: auto; } }
+	@media (max-width: 600px) {
+		.contact-section .contact-info, .contact-section .formbox { padding: 22px; }
+		.contact-section .formbox .formrow { grid-template-columns: 1fr; gap: 0; }
+		.contact-section .formbox .field { margin: 11px 0; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		main > section:not(.hero):not(.proof-preview):not(.cta-section)::after { animation: none; background-position: 50% 75%, 0 50%; }
+		.contact-section::before { animation: none; }
+		.contact-section .contact-info, .contact-section .formbox, .contact-section .contact-line a, .contact-section .field input, .contact-section .field select, .contact-section .field textarea, .contact-section .submit-btn, .contact-section .submit-btn::before { transition: none; }
+		.contact-section .submit-btn:hover { transform: none; }
+	}
+	.about-section {
+		position: relative;
+		isolation: isolate;
+		overflow: hidden;
+		padding: 92px 0 98px !important;
+		background: radial-gradient(ellipse at 76% 54%, #102642 0%, transparent 46%), #080d16;
+		color: #f5f8fc;
+	}
+	.about-section::before { position: absolute; z-index: -1; top: -180px; left: -180px; width: 420px; height: 420px; border-radius: 50%; background: radial-gradient(circle, #10b9d21a, transparent 70%); content: ""; }
+	.about-wrap { position: relative; z-index: 1; }
+	.about-intro { max-width: 900px; margin: 0 auto 46px; text-align: center; }
+	.about-section .about-intro .tag { display: inline-flex; margin: 0; padding: 7px 12px; border: 1px solid #1b5363; border-radius: 999px; background: #0e222c; color: #51d4e5; font-size: 9px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; }
+	.about-section .about-intro h2 { max-width: 850px; margin: 16px auto 15px; color: #f7f9fc; font-size: clamp(34px, 4vw, 54px); letter-spacing: -1.8px; line-height: 1.08; }
+	.about-section .about-intro p { max-width: 780px; margin: 0 auto; color: #aab8ca; font-size: 14px; line-height: 1.8; }
+	.about-section .about-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
+	.about-section .architecture { min-height: 100%; padding: 24px; border: 1px solid #293a50; border-radius: 17px; background: linear-gradient(145deg, #141e2e, #101a2a); box-shadow: 0 24px 60px #0005; }
+	.arch-toolbar { display: flex; align-items: center; gap: 9px; margin-bottom: 20px; color: #8093ad; font-size: 8px; font-weight: 800; letter-spacing: 1px; }
+	.arch-window-dots { display: flex; gap: 4px; }
+	.arch-window-dots i { width: 7px; height: 7px; border-radius: 50%; background: #e87972; }
+	.arch-window-dots i:nth-child(2) { background: #e9b65e; }
+	.arch-window-dots i:nth-child(3) { background: #51c99a; }
+	.arch-toolbar b { margin-left: auto; padding: 5px 8px; border: 1px solid #1d5e51; border-radius: 999px; background: #0e2b27; color: #61d9b4; font-size: 7px; letter-spacing: .8px; }
+	.about-section .arch-title { margin-bottom: 17px; color: #f2f6fb; font-size: 13px; font-weight: 700; letter-spacing: 0; }
+	.about-section .arch-layer { margin: 9px 0; padding: 15px; border: 1px solid #30445e; border-radius: 9px; background: #142238; text-align: left; transition: border-color .2s, background .2s; }
+	.about-section .arch-layer:hover { border-color: #318ba8; background: #172941; }
+	.about-section .arch-layer strong { color: #f2f6fb; font-size: 12px; }
+	.about-section .arch-layer small { color: #9eb1c8; font-size: 9px; }
+	.about-section .arch-arrow { color: #43c8e0; font-size: 16px; }
+	.about-section .architecture-note { margin: 17px 0 0; padding-top: 13px; border-top: 1px solid #ffffff18; color: #9aacc2; font-size: 10px; line-height: 1.65; }
+	.about-feature { display: flex; flex-direction: column; padding: 27px; border: 1px solid #28384d; border-radius: 17px; background: linear-gradient(150deg, #121c2a, #0d141f); box-shadow: 0 24px 60px #0004; }
+	.about-step { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; color: #96a9be; }
+	.about-step > span { display: grid; width: 24px; height: 24px; flex: 0 0 24px; place-items: center; border: 1px solid #176a7d; border-radius: 50%; background: #0c303b; color: #51d4e5; font-size: 9px; font-weight: 800; }
+	.about-step i { height: 1px; flex: 1; background: linear-gradient(90deg, #246782, #ffffff1a); }
+	.about-step small { color: #8ca0b8; font-size: 8px; font-weight: 800; letter-spacing: 1.2px; }
+	.about-feature h3 { margin: 0 0 12px; color: #35d4e8; font-size: clamp(22px, 2.5vw, 29px); letter-spacing: -.5px; line-height: 1.18; }
+	.about-section .about-feature > p { margin: 0 0 20px; color: #b0bdce; font-size: 12px; line-height: 1.8; }
+	.about-details { overflow: hidden; border: 1px solid #2c3949; border-radius: 9px; background: #141d29; }
+	.about-details summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; color: #e8eef5; font-size: 11px; font-weight: 700; cursor: pointer; list-style: none; }
+	.about-details summary::-webkit-details-marker { display: none; }
+	.about-details summary::after { width: 7px; height: 7px; flex: 0 0 7px; border-right: 1px solid #3cc5df; border-bottom: 1px solid #3cc5df; content: ""; transform: rotate(45deg) translateY(-2px); transition: transform .2s; }
+	.about-details[open] summary::after { transform: rotate(225deg) translateY(-2px); }
+	.about-feature-list { padding: 0 14px 7px; }
+	.about-feature-point { display: grid; grid-template-columns: 12px 1fr; gap: 8px; padding: 10px 0; border-top: 1px solid #ffffff12; color: #c4cfdd; font-size: 10px; line-height: 1.55; }
+	.about-feature-point > span { color: #44d1e4; font-size: 12px; font-weight: 800; }
+	.about-section .about-cta { align-self: flex-start; margin-top: 19px; background: linear-gradient(100deg, #178fb7, #16acc1); box-shadow: 0 9px 24px #10a5c22b; }
+	.about-section .about-cta:hover { background: linear-gradient(100deg, #117c9f, #1096aa); }
+	@media (max-width: 900px) {
+		.about-section { padding: 72px 0 78px !important; }
+		.about-section .about-grid { grid-template-columns: 1fr; max-width: 680px; margin: 0 auto; }
+		.about-intro { margin-bottom: 32px; }
+	}
+	@media (max-width: 600px) {
+		.about-section { padding: 58px 0 64px !important; }
+		.about-section .about-intro h2 { font-size: clamp(31px, 9vw, 40px); letter-spacing: -1px; }
+		.about-section .architecture, .about-feature { padding: 19px; }
+	}
+	.work-preview { background: #07162d !important; color: white; }
+	.work-preview .section-head { margin-bottom: 36px; }
+	.work-preview .section-head .tag { color: #62cce8; }
+	.work-preview .section-head h2 { color: white; margin: 10px 0; }
+	.work-preview .section-head p { color: #a7b7cb; }
+	.work-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+	.work-card { display: block; min-width: 0; color: white; background: #101a2b; border: 1px solid #ffffff1a; border-radius: 17px; overflow: hidden; box-shadow: 0 18px 40px #0207114d; transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
+	.work-card:hover { transform: translateY(-5px); border-color: #5da7d577; box-shadow: 0 25px 48px #02071175; }
+	.work-card:focus-visible { outline: 3px solid #55c5e8; outline-offset: 4px; }
+	.project-browser { height: 39px; display: flex; align-items: center; gap: 12px; padding: 0 13px; background: #202b3e; border-bottom: 1px solid #ffffff0d; }
+	.browser-dots { display: flex; align-items: center; gap: 5px; flex: 0 0 auto; }
+	.browser-dots i { width: 9px; height: 9px; border-radius: 50%; background: #e2575b; }
+	.browser-dots i:nth-child(2) { background: #e6b83f; }
+	.browser-dots i:nth-child(3) { background: #33ad70; }
+	.browser-address { min-width: 0; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-radius: 999px; padding: 5px 11px; background: #303d52; color: #aab5c5; font-size: 10px; line-height: 1; }
+	.browser-address::before { content: ''; display: inline-block; vertical-align: 1px; width: 8px; height: 8px; border-radius: 50%; background: #728198; margin-right: 7px; }
+	.browser-external { color: #9daabd; font-size: 15px; }
+	.project-preview { position: relative; height: 280px; overflow: hidden; background: #e9edf1; isolation: isolate; }
+	.project-preview iframe { position: absolute; top: 0; left: 0; display: block; width: 357.2%; height: 4200px; border: 0; background: white; transform: scale(.28); transform-origin: top left; pointer-events: none; }
+	.work-card:hover .project-preview iframe { animation: scrollProjectPage 14s ease-in-out forwards; }
+	@keyframes scrollProjectPage { from { transform: scale(.28) translateY(0); } to { transform: scale(.28) translateY(-3500px); } }
+	.preview-fade { position: absolute; z-index: 1; inset: 56% 0 0; pointer-events: none; background: linear-gradient(180deg, transparent 0%, #101a2b12 28%, #101a2bdf 100%); }
+	.coach-preview { position: absolute; inset: 0; overflow: hidden; background: #f0e9df; color: #24352e; }
+	.coach-preview img { position: absolute; inset: 0 0 0 auto; width: 56%; height: 100%; object-fit: cover; object-position: center; }
+	.coach-preview-copy { position: absolute; inset: 0 auto 0 0; z-index: 1; width: 66%; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 10px; padding: 24px; background: linear-gradient(90deg, #f0e9df 62%, #f0e9dfd9 82%, transparent); }
+	.coach-preview-copy small { color: #6b826b; font-size: 7px; font-weight: 800; letter-spacing: 1.5px; }
+	.coach-preview-copy strong { max-width: 220px; font-family: Georgia, serif; font-size: clamp(18px, 2vw, 29px); line-height: 1.08; font-weight: 500; }
+	.coach-preview-copy span { margin-top: 5px; background: #526d5b; color: white; padding: 8px 11px; border-radius: 3px; font-size: 8px; }
+	.project-info { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px; }
+	.project-info h3 { margin: 0 0 7px; color: #f3f6fb; font-size: 14px; font-weight: 700; }
+	.project-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+	.project-meta > span { border: 1px solid #d88a3755; border-radius: 999px; padding: 4px 9px; color: #f1a74f; background: #bd76201a; font-size: 9px; line-height: 1; }
+	.work-card:nth-child(2n) .project-meta > span { color: #53c1df; border-color: #53c1df55; background: #53c1df14; }
+	.work-card:nth-child(3n) .project-meta > span { color: #45c6a5; border-color: #45c6a555; background: #45c6a514; }
+	.project-meta small { color: #a5b0c1; font-size: 10px; }
+	.project-link { flex: 0 0 auto; color: #94a4b8; font-size: 21px; transition: color .2s, transform .2s; }
+	.work-card:hover .project-link { color: #62cce8; transform: translate(2px, -2px); }
+	.work-cta { display: flex; width: fit-content; margin: 28px auto 0; background: #2d8ed0; }
+	@media (max-width: 900px) { .work-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+	@media (max-width: 600px) {
+		.work-grid { grid-template-columns: 1fr; gap: 16px; }
+		.project-preview { height: 270px; }
+		.project-info { min-height: 70px; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.work-card, .project-link { transition: none; }
+		.work-card:hover .project-preview iframe { animation: none; }
+	}
+	.proof-preview { background: #eef3f8 !important; }
+	.proof-preview .section-head h2 { color: #10213a; }
+	.proof-carousel { display: flex; align-items: center; gap: 18px; max-width: 1120px; margin: auto; }
+	.proof-viewport { flex: 1; min-width: 0; overflow: hidden; border-radius: 14px; }
+	.proof-track { display: flex; width: 300%; transition: transform .6s cubic-bezier(.22,.7,.25,1); }
+	.proof-card { flex: 0 0 11.111%; min-width: 0; min-height: 208px; display: flex; flex-direction: column; justify-content: center; background: white; border: 1px solid #dce5ef; border-radius: 13px; padding: 28px clamp(22px, 3vw, 40px); box-shadow: 0 18px 40px #17365b0c; }
+	.proof-rating { color: #e8a317; letter-spacing: 3px; font-size: 13px; }
+	.proof-card p { margin: 18px 0 20px; color: #42536b; font-size: clamp(14px, 1.5vw, 17px); line-height: 1.75; }
+	.proof-card b { color: #1e3553; font-size: 12px; }
+	.proof-arrow { width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; padding: 0; border: 1px solid #cdd9e7; border-radius: 50%; background: white; color: #153656; cursor: pointer; transition: background .2s, color .2s, border-color .2s, transform .2s; }
+	.proof-arrow svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+	.proof-arrow:hover { border-color: #123d63; background: #123d63; color: white; transform: scale(1.05); }
+	.proof-dots { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 20px auto 0; }
+	.proof-dot { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 99px; background: #bac8d8; cursor: pointer; transition: width .25s ease, background .25s ease, transform .2s ease; }
+	.proof-dot:hover { background: #6d9fc4; transform: scale(1.12); }
+	.proof-dot.active { width: 25px; background: #2e8cc5; }
+	.proof-arrow:focus-visible, .proof-dot:focus-visible { outline: 3px solid #2e8cc5; outline-offset: 3px; }
+	@media (max-width: 600px) {
+		.proof-carousel { gap: 8px; }
+		.proof-track { width: 900%; }
+		.proof-arrow { width: 34px; height: 34px; flex-basis: 34px; }
+		.proof-card { min-height: 220px; padding: 24px 20px; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.proof-track, .proof-arrow, .proof-dot { transition: none; }
+	}
 	.cta-section { padding-top: 10px !important; }
 	.architecture-note { font-size: 10px; color: #9eb1d0; line-height: 1.7; margin-bottom: 0; }
 	.faq-item h3 { margin: 0; }

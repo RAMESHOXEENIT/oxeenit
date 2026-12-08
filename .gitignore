@@ -1,6 +1,9 @@
 # build output
 dist/
+.vercel/
 
+# generated types
+.astro/
 
 # dependencies
 node_modules/
@@ -23,5 +26,3 @@ data/*.sqlite*
 
 # jetbrains setting folder
 .idea/
-
-.vercel

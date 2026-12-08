@@ -42,7 +42,7 @@ async function sendFormspreeNotification(submission: InquirySubmission): Promise
 
 export const POST: APIRoute = async ({ request, clientAddress }) => {
 	if (!isSameOrigin(request)) return json({ error: 'Request origin was not accepted.' }, 403);
-	if (!allowInquirySubmission(clientAddress)) {
+	if (!await allowInquirySubmission(clientAddress)) {
 		return json({ error: 'Too many inquiries were submitted. Please wait a while and try again.' }, 429);
 	}
 
@@ -62,7 +62,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 	if (!message || message.length > 5000) return json({ error: 'Enter a message of up to 5,000 characters.' }, 400);
 
 	const submission: InquirySubmission = { name, email, company, service, message };
-	saveInquiry(submission);
+	await saveInquiry(submission);
 	const emailNotificationSent = await sendFormspreeNotification(submission);
 	return json({ saved: true, emailNotificationSent }, 201);
 };

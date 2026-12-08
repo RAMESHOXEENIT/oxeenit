@@ -1,7 +1,7 @@
 ---
 import { getSiteContent } from '../lib/cms-store';
 
-const content = getSiteContent();
+const content = await getSiteContent();
 ---
 <!doctype html>
 <html lang="en">
@@ -20,10 +20,11 @@ const content = getSiteContent();
 			<section class="auth-panel" id="setupPanel" hidden>
 				<p class="eyebrow">First-time setup</p>
 				<h1>Create your admin account</h1>
-				<p class="intro">Set a username and a secure password for the first admin account.</p>
+				<p class="intro">Set a secure password and use the one-time setup key configured on the server.</p>
 				<form id="setupForm">
 					<label>Username or email<input name="username" required minlength="3" maxlength="100" autocomplete="username" /></label>
 					<label>Password <small>(at least 12 characters)</small><input type="password" name="password" required minlength="12" maxlength="200" autocomplete="new-password" /></label>
+					<label>One-time setup key<input type="password" name="setupKey" required autocomplete="off" /></label>
 					<button class="primary" type="submit">Create admin account</button>
 				</form>
 			</section>
@@ -158,18 +159,22 @@ const content = getSiteContent();
 
 	function createInput(labelText: string, value: string, path: (string | number)[]): HTMLElement {
 		const isLogoSource = path.length === 2 && path[0] === 'branding' && path[1] === 'logoSrc';
+		const fieldKey = path[path.length - 1];
+		const isImageSource = isLogoSource || fieldKey === 'imageSrc' || fieldKey === 'previewImage';
+		const imageKind = isLogoSource ? 'logo' : fieldKey === 'imageSrc' ? 'hero image' : 'preview image';
 		const isIconSelect = path[path.length - 1] === 'icon' || path[path.length - 1] === 'coreSymbol';
-		const label = document.createElement(isLogoSource ? 'div' : 'label');
-		label.className = isLogoSource ? 'content-field content-field--multiline logo-source-field' : 'content-field';
-		const title = document.createElement(isLogoSource ? 'label' : 'span');
-		title.textContent = labelText;
+		const label = document.createElement(isImageSource ? 'div' : 'label');
+		label.className = isImageSource ? 'content-field content-field--multiline image-source-field' : 'content-field';
+		const title = document.createElement(isImageSource ? 'label' : 'span');
+		title.textContent = isImageSource ? `${titleCase(imageKind)} source` : labelText;
 
 		const multiline = value.length > 90;
 		const input = document.createElement(isIconSelect ? 'select' : multiline ? 'textarea' : 'input');
 		input.dataset.path = JSON.stringify(path);
-		if (isLogoSource) {
-			title.setAttribute('for', 'branding-logo-src');
-			input.id = 'branding-logo-src';
+		if (isImageSource) {
+			const inputId = path.map(String).join('-');
+			title.setAttribute('for', inputId);
+			input.id = inputId;
 		}
 		if (input instanceof HTMLTextAreaElement) {
 			input.value = value;
@@ -194,35 +199,35 @@ const content = getSiteContent();
 			input.value = value;
 		}
 		label.append(title, input);
-		if (isLogoSource) {
+		if (isImageSource) {
 			const uploadRow = document.createElement('div');
-			uploadRow.className = 'logo-upload-row';
+			uploadRow.className = 'image-upload-row';
 
 			const preview = document.createElement('img');
-			preview.className = 'logo-preview';
+			preview.className = 'image-preview';
 			preview.src = value;
-			preview.alt = 'Current logo preview';
+			preview.alt = `Current ${imageKind} preview`;
 
 			const controls = document.createElement('div');
-			controls.className = 'logo-upload-controls';
+			controls.className = 'image-upload-controls';
 			const pickerLabel = document.createElement('label');
-			pickerLabel.className = 'logo-file-picker';
+			pickerLabel.className = 'image-file-picker';
 			const fileInput = document.createElement('input');
 			fileInput.type = 'file';
 			fileInput.accept = 'image/png,image/jpeg,image/webp';
-			fileInput.setAttribute('aria-label', 'Choose a PNG, JPEG, or WebP logo');
+			fileInput.setAttribute('aria-label', `Choose a PNG, JPEG, or WebP ${imageKind}`);
 			const pickerText = document.createElement('span');
 			pickerText.textContent = 'Choose image';
 			pickerLabel.append(fileInput, pickerText);
 
 			const uploadButton = document.createElement('button');
-			uploadButton.className = 'secondary logo-upload-button';
+			uploadButton.className = 'secondary image-upload-button';
 			uploadButton.type = 'button';
-			uploadButton.textContent = 'Upload logo';
+			uploadButton.textContent = `Upload ${imageKind}`;
 			uploadButton.disabled = true;
 
 			const fileName = document.createElement('span');
-			fileName.className = 'logo-file-name';
+			fileName.className = 'image-file-name';
 			fileName.textContent = 'PNG, JPEG or WebP · up to 5 MB';
 			fileName.setAttribute('aria-live', 'polite');
 
@@ -236,7 +241,7 @@ const content = getSiteContent();
 				const file = fileInput.files?.[0];
 				if (!file) return;
 				const body = new FormData();
-				body.append('logo', file);
+				body.append('image', file);
 				uploadButton.disabled = true;
 				uploadButton.textContent = 'Uploading…';
 				try {
@@ -245,18 +250,18 @@ const content = getSiteContent();
 						credentials: 'same-origin',
 						body,
 					});
-					const result = await response.json() as { error?: string; logoSrc?: string };
-					if (!response.ok || !result.logoSrc) throw new Error(result.error ?? 'Could not upload the logo.');
-					input.value = result.logoSrc;
-					preview.src = result.logoSrc;
+					const result = await response.json() as { error?: string; imageSrc?: string };
+					if (!response.ok || !result.imageSrc) throw new Error(result.error ?? `Could not upload the ${imageKind}.`);
+					input.value = result.imageSrc;
+					preview.src = result.imageSrc;
 					fileInput.value = '';
-					fileName.textContent = 'Upload complete. Save changes to publish.';
-					showNotice('Logo uploaded. Save changes to publish it.');
+					fileName.textContent = `Upload complete. Save changes to publish this ${imageKind}.`;
+					showNotice(`${titleCase(imageKind)} uploaded. Save changes to publish it.`);
 				} catch (error) {
-					fileName.textContent = error instanceof Error ? error.message : 'Could not upload the logo.';
+					fileName.textContent = error instanceof Error ? error.message : `Could not upload the ${imageKind}.`;
 					showNotice(fileName.textContent, true);
 				} finally {
-					uploadButton.textContent = 'Upload logo';
+					uploadButton.textContent = `Upload ${imageKind}`;
 					uploadButton.disabled = !fileInput.files?.[0];
 				}
 			});
@@ -524,11 +529,12 @@ const content = getSiteContent();
 	async function initialize(): Promise<void> {
 		try {
 			const response = await fetch('/api/admin/session', { credentials: 'same-origin' });
-			const state = await response.json() as { setupRequired: boolean; authenticated: boolean };
+			const state = await response.json() as { setupRequired: boolean; setupAllowed: boolean; authenticated: boolean };
 			if (state.authenticated) {
 				await loadEditor();
 			} else if (state.setupRequired) {
 				if (setupPanel) setupPanel.hidden = false;
+				if (!state.setupAllowed) showNotice('Set ADMIN_SETUP_KEY to a secret of at least 24 characters in your server environment to enable first-time setup.', true);
 			} else if (loginPanel) {
 				loginPanel.hidden = false;
 			}
@@ -822,8 +828,8 @@ const content = getSiteContent();
 	.content-group > .content-group, .content-group > .list-item { grid-column: 1 / -1; }
 	.content-field { display: flex; flex-direction: column; gap: 7px; margin: 0; color: #41516a; font-size: 12px; font-weight: 700; }
 	.content-field--multiline { grid-column: 1 / -1; }
-	.logo-source-field { grid-column: 1 / -1; }
-	.logo-upload-row {
+	.image-source-field { grid-column: 1 / -1; }
+	.image-upload-row {
 		display: grid;
 		grid-template-columns: 132px minmax(0, 1fr);
 		align-items: center;
@@ -833,9 +839,9 @@ const content = getSiteContent();
 		border-radius: 10px;
 		background: #fbfcfe;
 	}
-	.logo-preview { display: block; width: 132px; height: 88px; padding: 8px; border: 1px solid #e1e8f2; border-radius: 8px; background: white; object-fit: contain; }
-	.logo-upload-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-	.logo-file-picker {
+	.image-preview { display: block; width: 132px; height: 88px; padding: 8px; border: 1px solid #e1e8f2; border-radius: 8px; background: white; object-fit: contain; }
+	.image-upload-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+	.image-file-picker {
 		position: relative;
 		display: inline-flex;
 		align-items: center;
@@ -850,9 +856,9 @@ const content = getSiteContent();
 		font-weight: 700;
 		cursor: pointer;
 	}
-	.logo-file-picker:hover { border-color: #9eb4ff; background: #f7f9ff; }
-	.logo-file-picker:focus-within { outline: 3px solid #4169f555; outline-offset: 3px; }
-	.logo-file-picker input {
+	.image-file-picker:hover { border-color: #9eb4ff; background: #f7f9ff; }
+	.image-file-picker:focus-within { outline: 3px solid #4169f555; outline-offset: 3px; }
+	.image-file-picker input {
 		position: absolute;
 		width: 1px;
 		height: 1px;
@@ -862,8 +868,8 @@ const content = getSiteContent();
 		white-space: nowrap;
 		clip-path: inset(50%);
 	}
-	.logo-file-name { flex-basis: 100%; color: #718096; font-size: 11px; font-weight: 500; overflow-wrap: anywhere; }
-	.logo-upload-button:disabled { opacity: .5; cursor: not-allowed; }
+	.image-file-name { flex-basis: 100%; color: #718096; font-size: 11px; font-weight: 500; overflow-wrap: anywhere; }
+	.image-upload-button:disabled { opacity: .5; cursor: not-allowed; }
 	.list-item {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -944,9 +950,9 @@ const content = getSiteContent();
 		.content-group > legend, .list-item > legend { grid-column: 1; }
 		.content-group > .content-group, .content-group > .list-item, .content-field--multiline, .section-fields > .content-group { grid-column: 1; }
 		.list-item { padding: 12px; }
-		.logo-source-field { grid-column: 1; }
-		.logo-upload-row { grid-template-columns: 1fr; }
-		.logo-preview { width: 100%; }
+		.image-source-field { grid-column: 1; }
+		.image-upload-row { grid-template-columns: 1fr; }
+		.image-preview { width: 100%; }
 		.save-bar { flex-direction: column; align-items: stretch; }
 		.save-bar .primary { width: 100%; }
 		#updatedAt { text-align: center; }

@@ -1,7 +1,8 @@
-import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { pathToFileURL } from 'node:url';
+import { createClient } from '@libsql/client';
 import { getServerSetting } from './server-env';
 import { defaultSiteContent, isValidSiteContent, type SiteContent } from './site-content';
 
@@ -18,226 +19,330 @@ export interface Inquiry extends InquirySubmission {
 	createdAt: string;
 }
 
-const databasePath = resolve(getServerSetting('CONTENT_DB_PATH') || 'data/oxeenit.sqlite');
-mkdirSync(dirname(databasePath), { recursive: true });
+const tursoUrl = getServerSetting('TURSO_DATABASE_URL');
+const tursoAuthToken = getServerSetting('TURSO_AUTH_TOKEN');
+if (Boolean(tursoUrl) !== Boolean(tursoAuthToken)) {
+	throw new Error('Configure both TURSO_DATABASE_URL and TURSO_AUTH_TOKEN to use Turso.');
+}
+if (process.env.VERCEL && !tursoUrl) {
+	throw new Error('Configure TURSO_DATABASE_URL and TURSO_AUTH_TOKEN for persistent Vercel storage.');
+}
 
-const database = new DatabaseSync(databasePath);
-database.exec(`
-	PRAGMA journal_mode = WAL;
-	CREATE TABLE IF NOT EXISTS site_content (
-		id INTEGER PRIMARY KEY CHECK (id = 1),
-		content TEXT NOT NULL,
-		updated_at TEXT NOT NULL
-	);
-	CREATE TABLE IF NOT EXISTS admin_user (
-		id INTEGER PRIMARY KEY CHECK (id = 1),
-		username TEXT NOT NULL UNIQUE,
-		salt TEXT NOT NULL,
-		password_hash TEXT NOT NULL,
-		created_at TEXT NOT NULL
-	);
-	CREATE TABLE IF NOT EXISTS site_logo (
-		id TEXT PRIMARY KEY,
-		mime_type TEXT NOT NULL CHECK (mime_type IN ('image/png', 'image/jpeg', 'image/webp')),
-		content BLOB NOT NULL,
-		created_at TEXT NOT NULL
-	);
-	CREATE TABLE IF NOT EXISTS inquiry (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		name TEXT NOT NULL,
-		email TEXT NOT NULL,
-		company TEXT NOT NULL DEFAULT '',
-		service TEXT NOT NULL DEFAULT '',
-		message TEXT NOT NULL,
-		created_at TEXT NOT NULL
-	);
-`);
+const useTurso = Boolean(tursoUrl && tursoAuthToken);
+const database = (() => {
+	if (useTurso && tursoUrl && tursoAuthToken) return createClient({ url: tursoUrl, authToken: tursoAuthToken });
+	const databasePath = resolve(getServerSetting('CONTENT_DB_PATH') || 'data/oxeenit.sqlite');
+	mkdirSync(dirname(databasePath), { recursive: true });
+	return createClient({ url: pathToFileURL(databasePath).href });
+})();
 
-database.prepare(`
-	INSERT OR IGNORE INTO site_content (id, content, updated_at)
-	VALUES (1, ?, ?)
-`).run(JSON.stringify(defaultSiteContent), new Date().toISOString());
-
-const sessions = new Map<string, number>();
-const loginAttempts = new Map<string, { count: number; resetAt: number }>();
-const inquiryAttempts = new Map<string, { count: number; resetAt: number }>();
 const sessionLifetime = 8 * 60 * 60 * 1000;
 const attemptWindow = 15 * 60 * 1000;
 const maxAttempts = 8;
 const inquiryWindow = 15 * 60 * 1000;
 const maxInquiryAttempts = 5;
+let databaseInitialization: Promise<void> | undefined;
 
-export function getSiteContent(): SiteContent {
-	const row = database.prepare('SELECT content FROM site_content WHERE id = 1').get() as { content: string } | undefined;
-	if (!row) throw new Error('The site content row is missing from the SQLite database.');
-	const parsed: unknown = JSON.parse(row.content);
-	if (!isValidSiteContent(parsed)) throw new Error('The saved site content is invalid. Restore a valid content document in the admin dashboard.');
-	return parsed;
+function initializeDatabase(): Promise<void> {
+	databaseInitialization ??= (async () => {
+		if (!useTurso) await database.execute('PRAGMA journal_mode = WAL');
+		await database.execute(`
+			CREATE TABLE IF NOT EXISTS site_content (
+				id INTEGER PRIMARY KEY CHECK (id = 1),
+				content TEXT NOT NULL,
+				updated_at TEXT NOT NULL
+			)
+		`);
+		await database.execute(`
+			CREATE TABLE IF NOT EXISTS admin_user (
+				id INTEGER PRIMARY KEY CHECK (id = 1),
+				username TEXT NOT NULL UNIQUE,
+				salt TEXT NOT NULL,
+				password_hash TEXT NOT NULL,
+				created_at TEXT NOT NULL
+			)
+		`);
+		await database.execute(`
+			CREATE TABLE IF NOT EXISTS site_logo (
+				id TEXT PRIMARY KEY,
+				mime_type TEXT NOT NULL CHECK (mime_type IN ('image/png', 'image/jpeg', 'image/webp')),
+				content BLOB NOT NULL,
+				created_at TEXT NOT NULL
+			)
+		`);
+		await database.execute(`
+			CREATE TABLE IF NOT EXISTS inquiry (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				name TEXT NOT NULL,
+				email TEXT NOT NULL,
+				company TEXT NOT NULL DEFAULT '',
+				service TEXT NOT NULL DEFAULT '',
+				message TEXT NOT NULL,
+				created_at TEXT NOT NULL
+			)
+		`);
+		await database.execute(`
+			CREATE TABLE IF NOT EXISTS admin_session (
+				token_hash TEXT PRIMARY KEY,
+				expires_at INTEGER NOT NULL
+			)
+		`);
+		await database.execute(`
+			CREATE TABLE IF NOT EXISTS request_attempt (
+				bucket TEXT NOT NULL,
+				client_address TEXT NOT NULL,
+				count INTEGER NOT NULL,
+				reset_at INTEGER NOT NULL,
+				PRIMARY KEY (bucket, client_address)
+			)
+		`);
+		await database.execute({
+			sql: 'INSERT OR IGNORE INTO site_content (id, content, updated_at) VALUES (1, ?, ?)',
+			args: [JSON.stringify(defaultSiteContent), new Date().toISOString()],
+		});
+	})();
+	return databaseInitialization;
 }
 
-export function saveSiteContent(content: unknown): boolean {
+function readString(value: unknown, column: string): string {
+	if (typeof value !== 'string') throw new Error(`The database returned an invalid ${column} value.`);
+	return value;
+}
+
+function readNumber(value: unknown, column: string): number {
+	if (typeof value === 'number' && Number.isSafeInteger(value)) return value;
+	if (typeof value === 'bigint' && value >= BigInt(Number.MIN_SAFE_INTEGER) && value <= BigInt(Number.MAX_SAFE_INTEGER)) {
+		return Number(value);
+	}
+	throw new Error(`The database returned an invalid ${column} value.`);
+}
+
+function addMissingContentDefaults(defaultValue: unknown, savedValue: unknown): unknown {
+	if (savedValue === undefined) return defaultValue;
+	if (Array.isArray(defaultValue)) return savedValue;
+	if (typeof defaultValue !== 'object' || defaultValue === null) return savedValue;
+	if (typeof savedValue !== 'object' || savedValue === null || Array.isArray(savedValue)) return savedValue;
+
+	const savedObject = savedValue as Record<string, unknown>;
+	const merged: Record<string, unknown> = { ...savedObject };
+	for (const [key, defaultChild] of Object.entries(defaultValue)) {
+		merged[key] = addMissingContentDefaults(defaultChild, savedObject[key]);
+	}
+	return merged;
+}
+
+export async function getSiteContent(): Promise<SiteContent> {
+	await initializeDatabase();
+	const result = await database.execute('SELECT content FROM site_content WHERE id = 1');
+	const row = result.rows[0];
+	if (!row) throw new Error('The site content row is missing from the database.');
+	const parsed: unknown = JSON.parse(readString(row['content'], 'site content'));
+	const content = addMissingContentDefaults(defaultSiteContent, parsed);
+	if (!isValidSiteContent(content)) throw new Error('The saved site content is invalid. Restore a valid content document in the admin dashboard.');
+	if (JSON.stringify(parsed) !== JSON.stringify(content)) {
+		await database.execute({
+			sql: 'UPDATE site_content SET content = ?, updated_at = ? WHERE id = 1',
+			args: [JSON.stringify(content), new Date().toISOString()],
+		});
+	}
+	return content;
+}
+
+export async function saveSiteContent(content: unknown): Promise<boolean> {
 	if (!isValidSiteContent(content)) return false;
-	database.prepare(`
-		UPDATE site_content SET content = ?, updated_at = ? WHERE id = 1
-	`).run(JSON.stringify(content), new Date().toISOString());
-	return true;
+	await initializeDatabase();
+	const result = await database.execute({
+		sql: 'UPDATE site_content SET content = ?, updated_at = ? WHERE id = 1',
+		args: [JSON.stringify(content), new Date().toISOString()],
+	});
+	return result.rowsAffected === 1;
 }
 
-export function siteContentUpdatedAt(): string {
-	const row = database.prepare('SELECT updated_at FROM site_content WHERE id = 1').get() as { updated_at: string } | undefined;
-	if (!row) throw new Error('The site content row is missing from the SQLite database.');
-	return row.updated_at;
+export async function siteContentUpdatedAt(): Promise<string> {
+	await initializeDatabase();
+	const result = await database.execute('SELECT updated_at FROM site_content WHERE id = 1');
+	const row = result.rows[0];
+	if (!row) throw new Error('The site content row is missing from the database.');
+	return readString(row['updated_at'], 'content update time');
 }
 
-export function saveSiteLogo(mimeType: 'image/png' | 'image/jpeg' | 'image/webp', content: Uint8Array): string {
+export async function saveSiteLogo(mimeType: 'image/png' | 'image/jpeg' | 'image/webp', content: Uint8Array): Promise<string> {
+	await initializeDatabase();
 	const id = randomBytes(16).toString('hex');
-	database.prepare(`
-		INSERT INTO site_logo (id, mime_type, content, created_at)
-		VALUES (?, ?, ?, ?)
-	`).run(id, mimeType, content, new Date().toISOString());
+	await database.execute({
+		sql: 'INSERT INTO site_logo (id, mime_type, content, created_at) VALUES (?, ?, ?, ?)',
+		args: [id, mimeType, content, new Date().toISOString()],
+	});
 	return id;
 }
 
-export function getSiteLogo(id: string): { mimeType: string; content: Uint8Array } | undefined {
-	const row = database.prepare('SELECT mime_type, content FROM site_logo WHERE id = ?').get(id) as
-		| { mime_type: string; content: Uint8Array }
-		| undefined;
+export async function getSiteLogo(id: string): Promise<{ mimeType: string; content: Uint8Array } | undefined> {
+	await initializeDatabase();
+	const result = await database.execute({
+		sql: 'SELECT mime_type, content FROM site_logo WHERE id = ?',
+		args: [id],
+	});
+	const row = result.rows[0];
 	if (!row) return undefined;
-	return { mimeType: row.mime_type, content: row.content };
+	const content = row['content'];
+	if (!(content instanceof Uint8Array)) throw new Error('The database returned an invalid uploaded image.');
+	return {
+		mimeType: readString(row['mime_type'], 'uploaded image type'),
+		content,
+	};
 }
 
-export function saveInquiry(submission: InquirySubmission): number {
-	const result = database.prepare(`
-		INSERT INTO inquiry (name, email, company, service, message, created_at)
-		VALUES (?, ?, ?, ?, ?, ?)
-	`).run(
-		submission.name,
-		submission.email,
-		submission.company,
-		submission.service,
-		submission.message,
-		new Date().toISOString(),
-	);
-	return Number(result.lastInsertRowid);
+export async function saveInquiry(submission: InquirySubmission): Promise<number> {
+	await initializeDatabase();
+	const result = await database.execute({
+		sql: `INSERT INTO inquiry (name, email, company, service, message, created_at)
+			VALUES (?, ?, ?, ?, ?, ?)`,
+		args: [
+			submission.name,
+			submission.email,
+			submission.company,
+			submission.service,
+			submission.message,
+			new Date().toISOString(),
+		],
+	});
+	return readNumber(result.lastInsertRowid, 'inquiry id');
 }
 
-export function listInquiries(beforeId?: number, limit = 25): {
+export async function listInquiries(beforeId?: number, limit = 25): Promise<{
 	inquiries: Inquiry[];
 	hasMore: boolean;
 	total: number;
-} {
+}> {
+	await initializeDatabase();
 	const rows = beforeId === undefined
-		? database.prepare(`
-			SELECT id, name, email, company, service, message, created_at
-			FROM inquiry ORDER BY id DESC LIMIT ?
-		`).all(limit + 1)
-		: database.prepare(`
-			SELECT id, name, email, company, service, message, created_at
-			FROM inquiry WHERE id < ? ORDER BY id DESC LIMIT ?
-		`).all(beforeId, limit + 1);
-	const typedRows = rows as Array<{
-		id: number;
-		name: string;
-		email: string;
-		company: string;
-		service: string;
-		message: string;
-		created_at: string;
-	}>;
-	const inquiries = typedRows.slice(0, limit).map((row) => ({
-		id: row.id,
-		name: row.name,
-		email: row.email,
-		company: row.company,
-		service: row.service,
-		message: row.message,
-		createdAt: row.created_at,
-	}));
-	const countRow = database.prepare('SELECT COUNT(*) AS count FROM inquiry').get() as { count: number } | undefined;
+		? await database.execute({
+			sql: `SELECT id, name, email, company, service, message, created_at
+				FROM inquiry ORDER BY id DESC LIMIT ?`,
+			args: [limit + 1],
+		})
+		: await database.execute({
+			sql: `SELECT id, name, email, company, service, message, created_at
+				FROM inquiry WHERE id < ? ORDER BY id DESC LIMIT ?`,
+			args: [beforeId, limit + 1],
+		});
+	const countResult = await database.execute('SELECT COUNT(*) AS count FROM inquiry');
+	const countRow = countResult.rows[0];
 	if (!countRow) throw new Error('Could not count stored inquiries.');
-	return { inquiries, hasMore: typedRows.length > limit, total: Number(countRow.count) };
+	const inquiries = rows.rows.slice(0, limit).map((row) => ({
+		id: readNumber(row['id'], 'inquiry id'),
+		name: readString(row['name'], 'inquiry name'),
+		email: readString(row['email'], 'inquiry email'),
+		company: readString(row['company'], 'inquiry company'),
+		service: readString(row['service'], 'inquiry service'),
+		message: readString(row['message'], 'inquiry message'),
+		createdAt: readString(row['created_at'], 'inquiry creation time'),
+	}));
+	return { inquiries, hasMore: rows.rows.length > limit, total: readNumber(countRow['count'], 'inquiry count') };
 }
 
-export function allowInquirySubmission(clientAddress: string): boolean {
+async function allowAttempt(bucket: 'login' | 'inquiry', clientAddress: string, window: number, maximum: number): Promise<boolean> {
+	await initializeDatabase();
 	const now = Date.now();
-	const attempt = inquiryAttempts.get(clientAddress);
-	if (!attempt || attempt.resetAt <= now) {
-		if (inquiryAttempts.size > 500) {
-			for (const [address, entry] of inquiryAttempts) {
-				if (entry.resetAt <= now) inquiryAttempts.delete(address);
-			}
-		}
-		inquiryAttempts.set(clientAddress, { count: 1, resetAt: now + inquiryWindow });
-		return true;
-	}
-	if (attempt.count >= maxInquiryAttempts) return false;
-	attempt.count += 1;
-	return true;
+	await database.execute({ sql: 'DELETE FROM request_attempt WHERE reset_at <= ?', args: [now] });
+	await database.execute({
+		sql: `INSERT INTO request_attempt (bucket, client_address, count, reset_at)
+			VALUES (?, ?, 1, ?)
+			ON CONFLICT (bucket, client_address) DO UPDATE SET count = count + 1`,
+		args: [bucket, clientAddress, now + window],
+	});
+	const result = await database.execute({
+		sql: 'SELECT count FROM request_attempt WHERE bucket = ? AND client_address = ?',
+		args: [bucket, clientAddress],
+	});
+	const row = result.rows[0];
+	if (!row) throw new Error('Could not record the request limit.');
+	return readNumber(row['count'], 'request count') <= maximum;
 }
 
-export function hasAdmin(): boolean {
-	return Boolean(database.prepare('SELECT 1 FROM admin_user WHERE id = 1').get());
+export function allowInquirySubmission(clientAddress: string): Promise<boolean> {
+	return allowAttempt('inquiry', clientAddress, inquiryWindow, maxInquiryAttempts);
 }
 
-export function createAdmin(username: string, password: string): boolean {
-	if (hasAdmin()) return false;
+export async function hasAdmin(): Promise<boolean> {
+	await initializeDatabase();
+	const result = await database.execute('SELECT 1 FROM admin_user WHERE id = 1');
+	return result.rows.length > 0;
+}
+
+export async function createAdmin(username: string, password: string): Promise<boolean> {
+	if (await hasAdmin()) return false;
 	const salt = randomBytes(16).toString('hex');
 	const passwordHash = scryptSync(password, salt, 64).toString('hex');
 	try {
-		database.prepare(`
-			INSERT INTO admin_user (id, username, salt, password_hash, created_at)
-			VALUES (1, ?, ?, ?, ?)
-		`).run(username, salt, passwordHash, new Date().toISOString());
+		await database.execute({
+			sql: 'INSERT INTO admin_user (id, username, salt, password_hash, created_at) VALUES (1, ?, ?, ?, ?)',
+			args: [username, salt, passwordHash, new Date().toISOString()],
+		});
 		return true;
 	} catch (error) {
-		if (hasAdmin()) return false;
+		if (await hasAdmin()) return false;
 		throw error;
 	}
 }
 
-export function verifyAdmin(username: string, password: string): boolean {
-	const row = database.prepare('SELECT username, salt, password_hash FROM admin_user WHERE id = 1').get() as
-		| { username: string; salt: string; password_hash: string }
-		| undefined;
-	if (!row || row.username !== username) return false;
-	const candidateHash = scryptSync(password, row.salt, 64);
-	const savedHash = Buffer.from(row.password_hash, 'hex');
+export async function verifyAdmin(username: string, password: string): Promise<boolean> {
+	await initializeDatabase();
+	const result = await database.execute('SELECT username, salt, password_hash FROM admin_user WHERE id = 1');
+	const row = result.rows[0];
+	if (!row || readString(row['username'], 'admin username') !== username) return false;
+	const salt = readString(row['salt'], 'admin password salt');
+	const savedHash = Buffer.from(readString(row['password_hash'], 'admin password hash'), 'hex');
+	const candidateHash = scryptSync(password, salt, 64);
 	return candidateHash.length === savedHash.length && timingSafeEqual(candidateHash, savedHash);
 }
 
-export function createSession(): string {
+function hashSessionToken(token: string): string {
+	return createHash('sha256').update(token).digest('hex');
+}
+
+export async function createSession(): Promise<string> {
+	await initializeDatabase();
 	const token = randomBytes(32).toString('base64url');
-	sessions.set(token, Date.now() + sessionLifetime);
+	await database.execute({
+		sql: 'INSERT INTO admin_session (token_hash, expires_at) VALUES (?, ?)',
+		args: [hashSessionToken(token), Date.now() + sessionLifetime],
+	});
 	return token;
 }
 
-export function isValidSession(token: string | undefined): boolean {
+export async function isValidSession(token: string | undefined): Promise<boolean> {
 	if (!token) return false;
-	const expiresAt = sessions.get(token);
-	if (!expiresAt) return false;
-	if (expiresAt <= Date.now()) {
-		sessions.delete(token);
-		return false;
-	}
-	return true;
+	await initializeDatabase();
+	const tokenHash = hashSessionToken(token);
+	const result = await database.execute({
+		sql: 'SELECT expires_at FROM admin_session WHERE token_hash = ?',
+		args: [tokenHash],
+	});
+	const row = result.rows[0];
+	if (!row) return false;
+	if (readNumber(row['expires_at'], 'admin session expiry') > Date.now()) return true;
+	await database.execute({ sql: 'DELETE FROM admin_session WHERE token_hash = ?', args: [tokenHash] });
+	return false;
 }
 
-export function revokeSession(token: string | undefined): void {
-	if (token) sessions.delete(token);
+export async function revokeSession(token: string | undefined): Promise<void> {
+	if (!token) return;
+	await initializeDatabase();
+	await database.execute({
+		sql: 'DELETE FROM admin_session WHERE token_hash = ?',
+		args: [hashSessionToken(token)],
+	});
 }
 
-export function allowLoginAttempt(ipAddress: string): boolean {
-	const now = Date.now();
-	const attempt = loginAttempts.get(ipAddress);
-	if (!attempt || attempt.resetAt <= now) {
-		loginAttempts.set(ipAddress, { count: 1, resetAt: now + attemptWindow });
-		return true;
-	}
-	if (attempt.count >= maxAttempts) return false;
-	attempt.count += 1;
-	return true;
+export function allowLoginAttempt(ipAddress: string): Promise<boolean> {
+	return allowAttempt('login', ipAddress, attemptWindow, maxAttempts);
 }
 
-export function clearLoginAttempts(ipAddress: string): void {
-	loginAttempts.delete(ipAddress);
+export async function clearLoginAttempts(ipAddress: string): Promise<void> {
+	await initializeDatabase();
+	await database.execute({
+		sql: 'DELETE FROM request_attempt WHERE bucket = ? AND client_address = ?',
+		args: ['login', ipAddress],
+	});
 }

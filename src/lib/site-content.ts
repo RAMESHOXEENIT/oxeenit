@@ -14,6 +14,10 @@ export const defaultSiteContent = {
 			{ label: 'Contact', href: '#contact' },
 		],
 		headerCta: "Let's talk",
+		offerMessage: 'Want to move your business forward?',
+		navigationLabel: 'Main navigation',
+		menuOpenLabel: 'Open navigation',
+		menuCloseLabel: 'Close navigation',
 	},
 	hero: {
 		eyebrow: 'AI-first business technology partner',
@@ -26,6 +30,9 @@ export const defaultSiteContent = {
 		noteLead: 'Think strategically.',
 		noteText: 'Build intelligently. Scale confidently.',
 		visualLabel: 'Connected business technology capabilities',
+		illustrationLabel: 'Connected business system illustration',
+		imageSrc: '/contractor-banner.png',
+		imageAlt: 'Animated contractor holding a mobile phone',
 		coreSymbol: '✳',
 		nodes: [
 			{ icon: '◈', title: 'AI Agents', description: 'Intelligent operations' },
@@ -37,6 +44,110 @@ export const defaultSiteContent = {
 	trust: {
 		label: 'Technology capabilities',
 		items: ['AI & LLMs', 'Custom Software', 'CRM & Automation', 'Cloud & APIs', 'Business Intelligence'],
+	},
+	brandTrust: {
+		label: "Recent brands we've worked with",
+		ariaLabel: 'Recent client brands',
+		items: [
+			{ name: 'HULK', specialty: 'ELECTRICAL' },
+			{ name: 'BRADFORD', specialty: 'CARPENTRY' },
+			{ name: "TONY'S", specialty: 'MOBILE ROADWORTHYS' },
+			{ name: 'HST', specialty: 'CONSTRUCTION' },
+			{ name: 'Infinite', specialty: 'POOLS & LANDSCAPES' },
+		],
+	},
+	portfolio: {
+		eyebrow: 'Selected work',
+		title: 'Websites built to make a great first impression',
+		description: 'Explore a few healthcare and wellness experiences across desktop and mobile.',
+		ariaLabel: 'Selected healthcare and wellness websites',
+		visitLabel: 'Visit',
+		cta: 'Have a project in mind?',
+		items: [
+			{
+				title: 'Ft. Campbell Chiropractic',
+				category: 'Chiropractic',
+				location: 'Clarksville, Tennessee',
+				url: 'https://ftcampbellchiro.com/',
+				previewImage: '',
+				previewImageAlt: '',
+				previewEyebrow: '',
+				previewHeadline: '',
+				previewCta: '',
+			},
+			{
+				title: 'Brittian Chiropractic Center',
+				category: 'Chiropractic',
+				location: 'North Carolina & Georgia',
+				url: 'https://www.brittianchiropracticcenter.com/',
+				previewImage: '',
+				previewImageAlt: '',
+				previewEyebrow: '',
+				previewHeadline: '',
+				previewCta: '',
+			},
+			{
+				title: 'Life Coach Jacquelyn',
+				category: 'Wellness coaching',
+				location: 'Virtual · United States',
+				url: 'https://www.lifecoachjacquelyn.com/',
+				previewImage: 'https://images.squarespace-cdn.com/content/v1/62863c9617ff545466f47566/1f7bc178-042b-4fbf-a86b-5fd700eb7ad0/Group+263.png',
+				previewImageAlt: 'Life Coach Jacquelyn website preview',
+				previewEyebrow: 'PERSONALIZED ADHD COACHING',
+				previewHeadline: 'Support that works with your brain',
+				previewCta: 'Book a free discovery call',
+			},
+			{
+				title: 'ClinicMaster Skincare',
+				category: 'Skincare',
+				location: 'Healthcare website demo',
+				url: 'https://clinicmaster.dexignzone.com/tailwind/skincare/?storefront=envato-elements&data-direction=ltr',
+				previewImage: '',
+				previewImageAlt: '',
+				previewEyebrow: '',
+				previewHeadline: '',
+				previewCta: '',
+			},
+			{
+				title: 'Yogastic',
+				category: 'Yoga & fitness',
+				location: 'Wellness website demo',
+				url: 'https://html.designingmedia.com/yogastic/?storefront=envato-elements',
+				previewImage: '',
+				previewImageAlt: '',
+				previewEyebrow: '',
+				previewHeadline: '',
+				previewCta: '',
+			},
+		],
+	},
+	testimonials: {
+		title: 'What our clients say',
+		ariaLabel: 'Client testimonials',
+		previousLabel: 'Previous testimonials',
+		nextLabel: 'Next testimonials',
+		dotsLabel: 'Choose testimonial',
+		startLabel: 'Start with testimonial',
+		items: [
+			{
+				rating: '★★★★★',
+				ratingLabel: '5 out of 5 stars',
+				quote: '“The new system made our customer follow-up faster and gave our team a clear view of every opportunity.”',
+				attribution: 'Operations Director',
+			},
+			{
+				rating: '★★★★★',
+				ratingLabel: '5 out of 5 stars',
+				quote: '“A polished, reliable solution that now supports the way our business actually works.”',
+				attribution: 'Business Owner',
+			},
+			{
+				rating: '★★★★★',
+				ratingLabel: '5 out of 5 stars',
+				quote: '“OxeenIT understood the challenge quickly and delivered a platform our team could use from day one.”',
+				attribution: 'Sales Manager',
+			},
+		],
 	},
 	about: {
 		eyebrow: 'Beyond conventional development',
@@ -53,6 +164,11 @@ export const defaultSiteContent = {
 		],
 		cta: 'Talk to our team',
 		architectureTitle: 'How we connect your business',
+		architectureLabel: 'Business system map',
+		architectureStatus: 'Connected',
+		approachLabel: 'Our approach',
+		approachTitle: 'Business-first delivery',
+		approachDetailsLabel: 'View our approach',
 		layers: [
 			{ title: 'Customer Experience', description: 'Websites · Portals · Mobile applications' },
 			{ title: 'AI & Intelligence Layer', description: 'LLMs · Agents · Knowledge assistants' },
@@ -118,7 +234,7 @@ export const defaultSiteContent = {
 		title: 'Tell us what your business needs.',
 		description: "Whether you are exploring AI, modernizing existing systems or developing a new product, let's discuss a practical way forward.",
 		emailLabel: 'Email us',
-		email: 'wowzdeveloper@gmail.com',
+		email: 'info@oxeenit.com',
 		indiaLabel: 'India',
 		indiaPhone: '+91 8968 900775',
 		usLabel: 'United States',
@@ -130,8 +246,11 @@ export const defaultSiteContent = {
 		formTitle: 'Start a conversation',
 		formDescription: 'Tell us a little about your project. Our team will get in touch.',
 		nameLabel: 'Your name *',
+		namePlaceholder: 'Full name',
 		emailFieldLabel: 'Business email *',
+		emailPlaceholder: 'you@company.com',
 		companyLabel: 'Company',
+		companyPlaceholder: 'Company name',
 		serviceLabel: 'What do you need?',
 		serviceOptions: [
 			'AI Agents & Automation',
@@ -144,15 +263,21 @@ export const defaultSiteContent = {
 			'Other',
 		],
 		messageLabel: 'Tell us about your challenge *',
+		messagePlaceholder: 'What are you trying to achieve?',
 		submitLabel: 'Send inquiry',
 		privacyNote: 'Your inquiry is stored securely for the OxeenIT team. The team may also be notified by email.',
+		sendingMessage: 'Sending your inquiry…',
+		failureMessage: 'We could not save your inquiry. Please try again.',
+		successMessage: 'Thank you. Your inquiry was received and the team was notified.',
+		successStoredMessage: 'Thank you. Your inquiry was received and is available to our team.',
+		networkErrorMessage: 'A network error prevented your inquiry from being saved. Please try again.',
 	},
 	footer: {
 		tagline: 'Business-first technology. AI-powered possibilities. Engineering built for what comes next.',
 		groups: [
 			{ title: 'Explore', links: [{ label: 'About OxeenIT', href: '#about' }, { label: 'Our Services', href: '#services' }, { label: 'Industries', href: '#industries' }, { label: 'Our Process', href: '#process' }] },
 			{ title: 'Solutions', links: [{ label: 'AI Automation', href: '#services' }, { label: 'Custom Software', href: '#services' }, { label: 'CRM Integration', href: '#services' }, { label: 'Technology Consulting', href: '#services' }] },
-			{ title: 'Get in touch', links: [{ label: 'wowzdeveloper@gmail.com', href: 'mailto:wowzdeveloper@gmail.com' }, { label: '+91 8968 900775', href: 'tel:+918968900775' }, { label: '+1 214 295 7199', href: 'tel:+12142957199' }, { label: 'Start a project ↗', href: '#contact' }] },
+			{ title: 'Get in touch', links: [{ label: 'info@oxeenit.com', href: 'mailto:info@oxeenit.com' }, { label: '+91 8968 900775', href: 'tel:+918968900775' }, { label: '+1 214 295 7199', href: 'tel:+12142957199' }, { label: 'Start a project ↗', href: '#contact' }] },
 		],
 		copyright: '© 2026 OxeenIT Pro Pvt. Ltd. All rights reserved.',
 	},
@@ -170,10 +295,17 @@ function isSafeUrl(value: string): boolean {
 	return /^(#|\/(?!\/)|https:\/\/|mailto:|tel:)/i.test(value);
 }
 
+function isSafeImageSource(value: string): boolean {
+	return /^(\/(?!\/)|https:\/\/)/i.test(value);
+}
+
 function matchesSchema(value: unknown, schema: unknown, key = ''): boolean {
 	if (typeof schema === 'string') {
 		if (typeof value !== 'string' || value.length > 3000) return false;
-		return key === 'href' || key === 'logoSrc' ? isSafeUrl(value) : true;
+		if (key === 'url') return /^https:\/\//i.test(value);
+		if (key === 'previewImage') return value === '' || isSafeImageSource(value);
+		if (key === 'logoSrc' || key === 'imageSrc') return isSafeImageSource(value);
+		return key === 'href' ? isSafeUrl(value) : true;
 	}
 	if (Array.isArray(schema)) {
 		if (!Array.isArray(value) || value.length > 30) return false;
