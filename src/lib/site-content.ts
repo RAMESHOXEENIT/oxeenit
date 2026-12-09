@@ -55,13 +55,13 @@ export const defaultSiteContent = {
 			{ name: "TONY'S", specialty: 'MOBILE ROADWORTHYS' },
 			{ name: 'HST', specialty: 'CONSTRUCTION' },
 			{ name: 'Infinite', specialty: 'POOLS & LANDSCAPES' },
-\t\t\t{ name: 'Apex Systems', specialty: 'SOFTWARE DEVELOPMENT' },
-\t\t\t{ name: 'Zenith Health', specialty: 'HEALTHCARE TECH' },
-\t\t\t{ name: 'Meridian Retail', specialty: 'E-COMMERCE' },
-\t\t\t{ name: 'ClearView Logistics', specialty: 'SUPPLY CHAIN' },
-\t\t\t{ name: 'Nova Finance', specialty: 'FINTECH' },
-\t\t\t{ name: 'Pulse Marketing', specialty: 'DIGITAL AGENCY' },
-\t\t\t{ name: 'Ironclad Security', specialty: 'CYBERSECURITY' },
+			{ name: 'Apex Systems', specialty: 'SOFTWARE DEVELOPMENT' },
+			{ name: 'Zenith Health', specialty: 'HEALTHCARE TECH' },
+			{ name: 'Meridian Retail', specialty: 'E-COMMERCE' },
+			{ name: 'ClearView Logistics', specialty: 'SUPPLY CHAIN' },
+			{ name: 'Nova Finance', specialty: 'FINTECH' },
+			{ name: 'Pulse Marketing', specialty: 'DIGITAL AGENCY' },
+			{ name: 'Ironclad Security', specialty: 'CYBERSECURITY' },
 		],
 	},
 	portfolio: {
@@ -341,3 +341,4 @@ function matchesSchema(value: unknown, schema: unknown, key = ''): boolean {
 export function isValidSiteContent(value: unknown): value is SiteContent {
 	return matchesSchema(value, defaultSiteContent);
 }
+
