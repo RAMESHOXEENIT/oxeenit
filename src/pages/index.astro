@@ -19,9 +19,39 @@ const content = await getSiteContent();
 				<div class="hero-note"><b>{content.hero.noteLead}</b> {content.hero.noteText}</div>
 			</div>
 			<div class="visual" aria-label={content.hero.visualLabel}>
+				<div class="hero-inquiry" role="group" aria-labelledby="hero-form-title">
+					<div class="hero-form-kicker"><span aria-hidden="true">✳</span> {content.hero.formEyebrow}</div>
+					<h2 id="hero-form-title">{content.contact.formTitle}</h2>
+					<p>{content.contact.formDescription}</p>
+					<form
+						class="inquiry-form"
+						data-sending-message={content.contact.sendingMessage}
+						data-failure-message={content.contact.failureMessage}
+						data-success-message={content.contact.successMessage}
+						data-success-stored-message={content.contact.successStoredMessage}
+						data-network-error-message={content.contact.networkErrorMessage}
+					>
+						<div class="hero-formrow">
+							<div class="hero-field"><label for="hero-name">{content.contact.nameLabel}</label><input id="hero-name" name="name" required autocomplete="name" placeholder={content.contact.namePlaceholder} /></div>
+							<div class="hero-field"><label for="hero-email">{content.contact.emailFieldLabel}</label><input id="hero-email" name="email" type="email" required autocomplete="email" placeholder={content.contact.emailPlaceholder} /></div>
+						</div>
+						<div class="hero-formrow">
+							<div class="hero-field"><label for="hero-company">{content.contact.companyLabel}</label><input id="hero-company" name="company" autocomplete="organization" placeholder={content.contact.companyPlaceholder} /></div>
+							<div class="hero-field">
+								<label for="hero-service">{content.contact.serviceLabel}</label>
+								<select id="hero-service" name="service">
+									{content.contact.serviceOptions.map((option) => <option>{option}</option>)}
+								</select>
+							</div>
+						</div>
+						<div class="hero-field"><label for="hero-message">{content.contact.messageLabel}</label><textarea id="hero-message" name="message" required placeholder={content.contact.messagePlaceholder}></textarea></div>
+						<button class="btn hero-submit" type="submit">{content.contact.submitLabel} <span aria-hidden="true">↗</span></button>
+						<p class="hero-form-privacy">{content.contact.privacyNote}</p>
+						<div class="form-status" role="status" aria-live="polite" hidden></div>
+					</form>
+				</div>
 				<div class="hero-product" aria-label={content.hero.illustrationLabel}>
 					<div class="product-glow"></div>
-					<img class="contractor-banner-image" src={content.hero.imageSrc} alt={content.hero.imageAlt} />
 					{content.hero.nodes.map((node, index) => (
 						<div class:list={['node', `n${index + 1}`]}>
 							<i aria-hidden="true">{node.icon}</i>
@@ -367,6 +397,7 @@ const content = await getSiteContent();
 				<p>{content.contact.formDescription}</p>
 				<form
 					id="contactForm"
+					class="inquiry-form"
 					data-sending-message={content.contact.sendingMessage}
 					data-failure-message={content.contact.failureMessage}
 					data-success-message={content.contact.successMessage}
@@ -389,7 +420,7 @@ const content = await getSiteContent();
 					<div class="field"><label for="message">{content.contact.messageLabel}</label><textarea id="message" name="message" required placeholder={content.contact.messagePlaceholder}></textarea></div>
 					<button class="btn submit-btn" type="submit"><span class="submit-label">{content.contact.submitLabel} <span aria-hidden="true">↗</span></span></button>
 					<p class="form-privacy">{content.contact.privacyNote}</p>
-					<div class="form-status" id="formStatus" role="status" aria-live="polite" hidden></div>
+					<div class="form-status" role="status" aria-live="polite" hidden></div>
 				</form>
 			</div>
 		</div>
@@ -486,52 +517,96 @@ const content = await getSiteContent();
 		startAutoplay();
 	}
 
-	const form = document.querySelector<HTMLFormElement>('#contactForm');
-	const formStatus = document.querySelector<HTMLElement>('#formStatus');
-	form?.addEventListener('submit', async (event) => {
-		event.preventDefault();
-		if (!formStatus) return;
-		const formData = new FormData(form);
-		const submission = Object.fromEntries(formData.entries());
-		const submitButton = form.querySelector<HTMLButtonElement>('[type="submit"]');
-		if (submitButton) submitButton.disabled = true;
-		formStatus.hidden = false;
-		formStatus.className = 'form-status';
-		formStatus.textContent = form.dataset.sendingMessage ?? '';
+	document.querySelectorAll<HTMLFormElement>('.inquiry-form').forEach((form) => {
+		const formStatus = form.querySelector<HTMLElement>('.form-status');
+		form.addEventListener('submit', async (event) => {
+			event.preventDefault();
+			if (!formStatus) return;
+			const formData = new FormData(form);
+			const submission = Object.fromEntries(formData.entries());
+			const submitButton = form.querySelector<HTMLButtonElement>('[type="submit"]');
+			if (submitButton) submitButton.disabled = true;
+			formStatus.hidden = false;
+			formStatus.className = 'form-status';
+			formStatus.textContent = form.dataset.sendingMessage ?? '';
 
-		try {
-			const response = await fetch('/api/inquiries', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify(submission),
-			});
-			const result = await response.json() as { error?: string; saved?: boolean; emailNotificationSent?: boolean };
-			if (!response.ok) {
+			try {
+				const response = await fetch('/api/inquiries', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify(submission),
+				});
+				const result = await response.json() as { error?: string; saved?: boolean; emailNotificationSent?: boolean };
+				if (!response.ok) {
+					formStatus.className = 'form-status error';
+					formStatus.textContent = result.error ?? form.dataset.failureMessage ?? '';
+					return;
+				}
+				if (!result.saved) throw new Error(form.dataset.failureMessage ?? '');
+				formStatus.className = 'form-status success';
+				formStatus.textContent = result.emailNotificationSent
+					? form.dataset.successMessage ?? ''
+					: form.dataset.successStoredMessage ?? '';
+				form.reset();
+			} catch (error) {
+				console.error('Inquiry submission failed.', error);
 				formStatus.className = 'form-status error';
-				formStatus.textContent = result.error ?? form.dataset.failureMessage ?? '';
-				return;
+				formStatus.textContent = error instanceof TypeError
+					? form.dataset.networkErrorMessage ?? ''
+					: error instanceof Error
+						? error.message
+						: form.dataset.failureMessage ?? '';
+			} finally {
+				if (submitButton) submitButton.disabled = false;
 			}
-			if (!result.saved) throw new Error(form.dataset.failureMessage ?? '');
-			formStatus.className = 'form-status success';
-			formStatus.textContent = result.emailNotificationSent
-				? form.dataset.successMessage ?? ''
-				: form.dataset.successStoredMessage ?? '';
-			form.reset();
-		} catch (error) {
-			console.error('Inquiry submission failed.', error);
-			formStatus.className = 'form-status error';
-			formStatus.textContent = error instanceof TypeError
-				? form.dataset.networkErrorMessage ?? ''
-				: error instanceof Error
-					? error.message
-					: form.dataset.failureMessage ?? '';
-		} finally {
-			if (submitButton) submitButton.disabled = false;
-		}
+		});
 	});
 </script>
 
 <style is:global>
+	.hero .visual { min-height: 0; background: none; }
+	.hero-product { display: none; }
+	.hero-inquiry {
+		box-sizing: border-box;
+		width: min(100%, 500px);
+		padding: 30px;
+		border: 1px solid #ffffff35;
+		border-radius: 16px;
+		background: linear-gradient(145deg, #f8fbff, #eaf2f8);
+		color: #10213a;
+		box-shadow: 0 24px 60px #020b1855;
+	}
+	.hero-form-kicker { display: flex; align-items: center; gap: 7px; margin-bottom: 12px; color: #147e9b; font-size: 9px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; }
+	.hero-form-kicker span { display: grid; width: 20px; height: 20px; place-items: center; border-radius: 6px; background: #d9f3f5; color: #087c92; font-size: 12px; }
+	.hero-inquiry h2 { margin: 0 0 7px; color: #10213a; font-size: 23px; letter-spacing: -.4px; }
+	.hero-inquiry > p { margin: 0 0 18px; color: #64748b; font-size: 12px; line-height: 1.6; }
+	.hero-formrow { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+	.hero-field { min-width: 0; margin: 0 0 12px; }
+	.hero-field label { display: block; margin: 0 0 6px; color: #41516a; font-size: 10px; font-weight: 750; }
+	.hero-field input, .hero-field select, .hero-field textarea {
+		width: 100%;
+		min-height: 40px;
+		border: 1px solid #d5dfeb;
+		border-radius: 7px;
+		padding: 10px;
+		background: white;
+		color: #14213a;
+		font-size: 12px;
+	}
+	.hero-field textarea { min-height: 70px; resize: vertical; }
+	.hero-field input:focus, .hero-field select:focus, .hero-field textarea:focus { outline: 2px solid #4bbbd3; outline-offset: 1px; }
+	.hero .hero-submit { width: 100%; background: #146eaf; color: white; }
+	.hero-form-privacy { margin: 9px 0 0; color: #718096; font-size: 9px; line-height: 1.5; }
+	.hero-inquiry .form-status[hidden] { display: none; }
+	.hero-inquiry .form-status { padding: 9px; font-size: 11px; }
+	@media (max-width: 760px) {
+		.hero .visual { min-height: 0; }
+		.hero-inquiry { padding: 24px; }
+	}
+	@media (max-width: 440px) {
+		.hero-formrow { grid-template-columns: 1fr; gap: 0; }
+		.hero-inquiry { padding: 20px 17px; }
+	}
 	main > section:not(.hero):not(.proof-preview):not(.cta-section) { position: relative; }
 	main > section:not(.hero):not(.proof-preview):not(.cta-section)::after {
 		position: absolute;

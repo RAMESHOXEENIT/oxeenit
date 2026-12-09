@@ -38,6 +38,20 @@ const content = await getSiteContent();
 					<label>Password<input type="password" name="password" required autocomplete="current-password" /></label>
 					<button class="primary" type="submit">Sign in</button>
 				</form>
+				<button class="text-button" id="showResetButton" type="button" hidden>Forgot password?</button>
+			</section>
+
+			<section class="auth-panel" id="resetPanel" hidden>
+				<p class="eyebrow">Password reset</p>
+				<h1>Reset admin password</h1>
+				<p class="intro">Use the server setup key and confirm the existing username or email.</p>
+				<form id="resetForm">
+					<label>Username or email<input name="username" required minlength="3" maxlength="100" autocomplete="username" /></label>
+					<label>New password <small>(at least 12 characters)</small><input type="password" name="password" required minlength="12" maxlength="200" autocomplete="new-password" /></label>
+					<label>One-time setup key<input type="password" name="setupKey" required autocomplete="off" /></label>
+					<button class="primary" type="submit">Reset password</button>
+				</form>
+				<button class="text-button" id="showLoginButton" type="button">Back to sign in</button>
 			</section>
 
 			<section class="editor-panel" id="editorPanel" hidden>
@@ -123,6 +137,9 @@ const content = await getSiteContent();
 
 	const setupPanel = document.querySelector<HTMLElement>('#setupPanel');
 	const loginPanel = document.querySelector<HTMLElement>('#loginPanel');
+	const resetPanel = document.querySelector<HTMLElement>('#resetPanel');
+	const showResetButton = document.querySelector<HTMLButtonElement>('#showResetButton');
+	const showLoginButton = document.querySelector<HTMLButtonElement>('#showLoginButton');
 	const editorPanel = document.querySelector<HTMLElement>('#editorPanel');
 	const notice = document.querySelector<HTMLElement>('#notice');
 	const dashboardTabList = document.querySelector<HTMLElement>('.dashboard-tabs');
@@ -139,6 +156,7 @@ const content = await getSiteContent();
 	const loadOlderInquiriesButton = document.querySelector<HTMLButtonElement>('#loadOlderInquiries');
 	const updatedAt = document.querySelector<HTMLElement>('#updatedAt');
 	let currentContent: EditableValue;
+	let currentSavedAt = '';
 	let inquiryCursor: number | undefined;
 
 	function showNotice(message: string, isError = false): void {
@@ -154,19 +172,25 @@ const content = await getSiteContent();
 	}
 
 	function sectionTitle(value: string): string {
+		if (value === 'hero') return 'Banner';
 		return value === 'faq' ? 'FAQs' : titleCase(value);
 	}
+
+	const hiddenBannerArtworkFields = new Set(['illustrationLabel', 'imageSrc', 'imageAlt', 'coreSymbol', 'nodes']);
 
 	function createInput(labelText: string, value: string, path: (string | number)[]): HTMLElement {
 		const isLogoSource = path.length === 2 && path[0] === 'branding' && path[1] === 'logoSrc';
 		const fieldKey = path[path.length - 1];
 		const isImageSource = isLogoSource || fieldKey === 'imageSrc' || fieldKey === 'previewImage';
-		const imageKind = isLogoSource ? 'logo' : fieldKey === 'imageSrc' ? 'hero image' : 'preview image';
+		const isBannerImage = path.length === 2 && path[0] === 'hero' && path[1] === 'imageSrc';
+		const imageKind = isLogoSource ? 'logo' : isBannerImage ? 'banner image' : fieldKey === 'imageSrc' ? 'hero image' : 'preview image';
 		const isIconSelect = path[path.length - 1] === 'icon' || path[path.length - 1] === 'coreSymbol';
+		const isPortfolioItem = path[0] === 'portfolio' && path[1] === 'items' && typeof path[2] === 'number';
+		const isRequiredPortfolioField = isPortfolioItem && (fieldKey === 'title' || fieldKey === 'url');
 		const label = document.createElement(isImageSource ? 'div' : 'label');
 		label.className = isImageSource ? 'content-field content-field--multiline image-source-field' : 'content-field';
 		const title = document.createElement(isImageSource ? 'label' : 'span');
-		title.textContent = isImageSource ? `${titleCase(imageKind)} source` : labelText;
+		title.textContent = isImageSource ? `${titleCase(imageKind)} source` : `${labelText}${isRequiredPortfolioField ? ' *' : ''}`;
 
 		const multiline = value.length > 90;
 		const input = document.createElement(isIconSelect ? 'select' : multiline ? 'textarea' : 'input');
@@ -194,9 +218,19 @@ const content = await getSiteContent();
 		} else if (path[path.length - 1] === 'email') {
 			input.type = 'email';
 			input.value = value;
+		} else if (fieldKey === 'url') {
+			input.type = 'url';
+			input.value = value;
 		} else {
 			input.type = 'text';
 			input.value = value;
+		}
+		if (input instanceof HTMLInputElement && isRequiredPortfolioField) {
+			input.required = true;
+			if (fieldKey === 'url') {
+				input.pattern = 'https://.+';
+				input.title = 'Enter a complete HTTPS URL.';
+			}
 		}
 		label.append(title, input);
 		if (isImageSource) {
@@ -283,6 +317,7 @@ const content = await getSiteContent();
 		group.append(legend);
 
 		if (Array.isArray(value)) {
+			const isPortfolioItemList = path.length === 2 && path[0] === 'portfolio' && path[1] === 'items';
 			value.forEach((item, index) => {
 				if (typeof item === 'string') {
 					group.append(createInput(`${titleCase(key)} ${index + 1}`, item, [...path, index]));
@@ -297,9 +332,48 @@ const content = await getSiteContent();
 							itemGroup.append(renderValue(childKey, childValue, [...path, index, childKey]));
 						}
 					}
+					if (isPortfolioItemList) {
+						const removeButton = document.createElement('button');
+						removeButton.type = 'button';
+						removeButton.className = 'remove-list-item';
+						removeButton.textContent = 'Remove project';
+						removeButton.setAttribute('aria-label', `Remove portfolio item ${index + 1}`);
+						removeButton.addEventListener('click', () => {
+							if (!window.confirm(`Remove portfolio item ${index + 1}?`)) return;
+							updatePortfolioItems((items) => items.splice(index, 1));
+						});
+						itemGroup.append(removeButton);
+					}
 					group.append(itemGroup);
 				}
 			});
+			if (isPortfolioItemList) {
+				const addButton = document.createElement('button');
+				addButton.type = 'button';
+				addButton.className = 'secondary add-list-item';
+				addButton.textContent = 'Add portfolio item';
+				addButton.disabled = value.length >= 30;
+				addButton.addEventListener('click', () => {
+					updatePortfolioItems((items) => {
+						if (items.length >= 30) {
+							showNotice('Portfolio can contain up to 30 projects.', true);
+							return;
+						}
+						items.push({
+							title: '',
+							category: '',
+							location: '',
+							url: '',
+							previewImage: '',
+							previewImageAlt: '',
+							previewEyebrow: '',
+							previewHeadline: '',
+							previewCta: '',
+						});
+					}, value.length);
+				});
+				group.append(addButton);
+			}
 			return group;
 		}
 
@@ -314,12 +388,73 @@ const content = await getSiteContent();
 		fields.className = 'section-fields';
 		if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
 			for (const [key, childValue] of Object.entries(value)) {
+				if (path.length === 1 && path[0] === 'hero' && hiddenBannerArtworkFields.has(key)) continue;
 				fields.append(renderValue(key, childValue, [...path, key]));
 			}
 		} else {
 			fields.append(renderValue(String(path[path.length - 1] ?? ''), value, path));
 		}
 		return fields;
+	}
+
+	function getValueAtPath(root: EditableValue, path: (string | number)[]): EditableValue | undefined {
+		let value = root;
+		for (const part of path) {
+			if (Array.isArray(value)) {
+				if (typeof part !== 'number') return undefined;
+				value = value[part];
+			} else if (typeof value === 'object' && value !== null) {
+				if (typeof part !== 'string') return undefined;
+				value = value[part];
+			} else {
+				return undefined;
+			}
+			if (value === undefined) return undefined;
+		}
+		return value;
+	}
+
+	function setValueAtPath(root: EditableValue, path: (string | number)[], value: EditableValue): void {
+		if (path.length === 0) return;
+		let target = root;
+		for (const part of path.slice(0, -1)) {
+			const next = Array.isArray(target)
+				? typeof part === 'number' ? target[part] : undefined
+				: typeof target === 'object' && target !== null && typeof part === 'string' ? target[part] : undefined;
+			if (next === undefined) return;
+			target = next;
+		}
+		const last = path[path.length - 1];
+		if (Array.isArray(target)) {
+			if (typeof last === 'number') target[last] = value;
+		} else if (typeof target === 'object' && target !== null) {
+			if (typeof last === 'string') target[last] = value;
+		}
+	}
+
+	function collectEditorContent(): Record<string, EditableValue> | undefined {
+		if (typeof currentContent !== 'object' || currentContent === null || Array.isArray(currentContent)) return undefined;
+		const updated = structuredClone(currentContent) as Record<string, EditableValue>;
+		document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('#contentForm [data-path]').forEach((input) => {
+			const path = JSON.parse(input.dataset.path ?? '[]') as (string | number)[];
+			setValueAtPath(updated, path, input.value);
+		});
+		return updated;
+	}
+
+	function updatePortfolioItems(change: (items: EditableValue[]) => void, focusIndex?: number): void {
+		const updated = collectEditorContent();
+		if (!updated) {
+			showNotice('Could not read the current site content. Reload the editor and try again.', true);
+			return;
+		}
+		const items = getValueAtPath(updated, ['portfolio', 'items']);
+		if (!Array.isArray(items)) {
+			showNotice('Could not update the portfolio items.', true);
+			return;
+		}
+		change(items);
+		renderEditor(updated, currentSavedAt, 'portfolio', focusIndex);
 	}
 
 	function activateTab(tab: HTMLButtonElement, focus = false): void {
@@ -467,9 +602,10 @@ const content = await getSiteContent();
 		activateDashboardTab(tabs[nextIndex], true);
 	}
 
-	function renderEditor(content: EditableValue, savedAt: string): void {
+	function renderEditor(content: EditableValue, savedAt: string, activeSection?: string, focusPortfolioIndex?: number): void {
 		if (!contentTabs || !contentPanels || typeof content !== 'object' || content === null || Array.isArray(content)) return;
 		currentContent = content;
+		currentSavedAt = savedAt;
 		contentTabs.replaceChildren();
 		contentPanels.replaceChildren();
 		const sections = Object.entries(content);
@@ -509,9 +645,27 @@ const content = await getSiteContent();
 			count.className = 'content-panel-count';
 			count.textContent = `Section ${String(index + 1).padStart(2, '0')} of ${String(sections.length).padStart(2, '0')}`;
 			heading.append(headingTitle, count);
-			panel.append(heading, renderSectionFields(value, [section]));
+			panel.append(heading);
+			if (section === 'hero') {
+				const note = document.createElement('p');
+				note.className = 'content-panel-note';
+				note.textContent = 'The inquiry form title, labels, service options, and response messages are managed in Contact settings.';
+				panel.append(note);
+			}
+			panel.append(renderSectionFields(value, [section]));
 			contentTabs.append(tab);
 			contentPanels.append(panel);
+		}
+		if (activeSection) {
+			const activeTab = document.getElementById(`content-tab-${activeSection}`);
+			if (activeTab instanceof HTMLButtonElement) activateTab(activeTab);
+		}
+		if (focusPortfolioIndex !== undefined) {
+			const titleField = Array.from(document.querySelectorAll<HTMLInputElement>('#content-panel-portfolio input[data-path]')).find((input) => {
+				const path = JSON.parse(input.dataset.path ?? '[]') as (string | number)[];
+				return path[0] === 'portfolio' && path[1] === 'items' && path[2] === focusPortfolioIndex && path[3] === 'title';
+			});
+			titleField?.focus();
 		}
 		if (updatedAt) updatedAt.textContent = `Last saved ${new Date(savedAt).toLocaleString()}`;
 	}
@@ -537,6 +691,7 @@ const content = await getSiteContent();
 				if (!state.setupAllowed) showNotice('Set ADMIN_SETUP_KEY to a secret of at least 24 characters in your server environment to enable first-time setup.', true);
 			} else if (loginPanel) {
 				loginPanel.hidden = false;
+				if (showResetButton) showResetButton.hidden = !state.setupAllowed;
 			}
 		} catch (error) {
 			console.error('Admin initialization failed.', error);
@@ -577,6 +732,27 @@ const content = await getSiteContent();
 		}
 	});
 
+	showResetButton?.addEventListener('click', () => {
+		if (loginPanel) loginPanel.hidden = true;
+		if (resetPanel) resetPanel.hidden = false;
+		if (notice) notice.hidden = true;
+	});
+
+	showLoginButton?.addEventListener('click', () => {
+		if (resetPanel) resetPanel.hidden = true;
+		if (loginPanel) loginPanel.hidden = false;
+		if (notice) notice.hidden = true;
+	});
+
+	document.querySelector<HTMLFormElement>('#resetForm')?.addEventListener('submit', async (event) => {
+		event.preventDefault();
+		try {
+			await submitCredentials(event.currentTarget as HTMLFormElement, '/api/admin/reset');
+		} catch (error) {
+			showNotice(error instanceof Error ? error.message : 'Could not reset the admin password.', true);
+		}
+	});
+
 	document.querySelector<HTMLButtonElement>('#logoutButton')?.addEventListener('click', async () => {
 		try {
 			const response = await fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' });
@@ -597,17 +773,11 @@ const content = await getSiteContent();
 
 	document.querySelector<HTMLFormElement>('#contentForm')?.addEventListener('submit', async (event) => {
 		event.preventDefault();
-		if (typeof currentContent !== 'object' || currentContent === null || Array.isArray(currentContent)) return;
-		const updated = structuredClone(currentContent) as Record<string, EditableValue>;
-		document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('[data-path]').forEach((input) => {
-			const path = JSON.parse(input.dataset.path ?? '[]') as (string | number)[];
-			let target: Record<string | number, EditableValue> | EditableValue[] = updated;
-			for (const part of path.slice(0, -1)) {
-				target = target[part] as Record<string | number, EditableValue> | EditableValue[];
-			}
-			const last = path[path.length - 1];
-			if (last !== undefined) target[last] = input.value;
-		});
+		const updated = collectEditorContent();
+		if (!updated) {
+			showNotice('Could not read the current site content. Reload the editor and try again.', true);
+			return;
+		}
 
 		const saveButton = document.querySelector<HTMLButtonElement>('#contentForm button[type="submit"]');
 		if (saveButton) saveButton.disabled = true;
@@ -621,6 +791,7 @@ const content = await getSiteContent();
 			const result = await response.json() as { error?: string; updatedAt?: string };
 			if (!response.ok) throw new Error(result.error ?? 'Could not save site content.');
 			currentContent = updated;
+			if (result.updatedAt) currentSavedAt = result.updatedAt;
 			if (updatedAt && result.updatedAt) updatedAt.textContent = `Last saved ${new Date(result.updatedAt).toLocaleString()}`;
 			showNotice('Changes saved. The public website now shows the updated content.');
 		} catch (error) {
@@ -670,6 +841,7 @@ const content = await getSiteContent();
 	.intro { color: #64748b; font-size: 14px; line-height: 1.7; margin: 0 0 26px; }
 	.auth-panel form > label { display: flex; flex-direction: column; gap: 8px; margin: 17px 0; font-size: 12px; font-weight: 700; }
 	small { font-weight: 400; color: #64748b; }
+	.text-button { border: 0; background: transparent; color: #4169f5; padding: 14px 0 0; font-size: 13px; font-weight: 700; cursor: pointer; }
 	input, select, textarea {
 		width: 100%;
 		min-width: 0;
@@ -804,6 +976,7 @@ const content = await getSiteContent();
 	.content-panel-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #edf1f7; }
 	.content-panel-heading h2 { margin: 0; color: #172846; font-size: 20px; letter-spacing: -.4px; }
 	.content-panel-count { color: #8995a8; font-size: 10px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+	.content-panel-note { margin: -5px 0 18px; color: #64748b; font-size: 12px; line-height: 1.6; }
 	.section-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
 	.section-fields > .content-group { grid-column: 1 / -1; }
 	.content-group {
@@ -882,6 +1055,22 @@ const content = await getSiteContent();
 		background: #fbfcfe;
 	}
 	.list-item > legend { grid-column: 1 / -1; padding: 0 6px; color: #4169f5; font-size: 11px; font-weight: 750; }
+	.add-list-item { grid-column: 1 / -1; justify-self: start; }
+	.remove-list-item {
+		grid-column: 1 / -1;
+		justify-self: end;
+		min-height: 34px;
+		border: 1px solid #f1d2d2;
+		border-radius: 7px;
+		padding: 7px 11px;
+		background: #fffafa;
+		color: #a33a3a;
+		font-size: 11px;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.remove-list-item:hover { border-color: #e8adad; background: #fff1f1; }
+	.remove-list-item:focus-visible { outline: 3px solid #c24d4d33; outline-offset: 2px; }
 	.save-bar {
 		position: sticky;
 		z-index: 4;

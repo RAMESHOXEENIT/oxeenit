@@ -286,6 +286,25 @@ export async function createAdmin(username: string, password: string): Promise<b
 	}
 }
 
+export async function resetAdminPassword(username: string, password: string): Promise<boolean> {
+	await initializeDatabase();
+	const result = await database.execute('SELECT username FROM admin_user WHERE id = 1');
+	const row = result.rows[0];
+	if (!row || readString(row['username'], 'admin username') !== username) return false;
+	const salt = randomBytes(16).toString('hex');
+	const passwordHash = scryptSync(password, salt, 64).toString('hex');
+	await database.execute({
+		sql: 'UPDATE admin_user SET salt = ?, password_hash = ? WHERE id = 1',
+		args: [salt, passwordHash],
+	});
+	await database.execute('DELETE FROM admin_session');
+	await database.execute({
+		sql: "DELETE FROM request_attempt WHERE bucket = 'login'",
+		args: [],
+	});
+	return true;
+}
+
 export async function verifyAdmin(username: string, password: string): Promise<boolean> {
 	await initializeDatabase();
 	const result = await database.execute('SELECT username, salt, password_hash FROM admin_user WHERE id = 1');

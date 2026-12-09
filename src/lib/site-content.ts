@@ -29,6 +29,7 @@ export const defaultSiteContent = {
 		secondaryCta: 'Explore our solutions',
 		noteLead: 'Think strategically.',
 		noteText: 'Build intelligently. Scale confidently.',
+		formEyebrow: 'Project inquiry',
 		visualLabel: 'Connected business technology capabilities',
 		illustrationLabel: 'Connected business system illustration',
 		imageSrc: '/contractor-banner.png',
