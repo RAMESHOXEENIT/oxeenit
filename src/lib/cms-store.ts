@@ -28,6 +28,7 @@ if (process.env.VERCEL && !tursoUrl) {
 	throw new Error('Configure TURSO_DATABASE_URL and TURSO_AUTH_TOKEN for persistent Vercel storage.');
 }
 
+// Redeploy trigger: Vercel picks up TURSO env vars on new deployment
 const useTurso = Boolean(tursoUrl && tursoAuthToken);
 const database = (() => {
 	if (useTurso && tursoUrl && tursoAuthToken) return createClient({ url: tursoUrl, authToken: tursoAuthToken });
