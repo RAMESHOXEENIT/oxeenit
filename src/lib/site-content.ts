@@ -55,6 +55,13 @@ export const defaultSiteContent = {
 			{ name: "TONY'S", specialty: 'MOBILE ROADWORTHYS' },
 			{ name: 'HST', specialty: 'CONSTRUCTION' },
 			{ name: 'Infinite', specialty: 'POOLS & LANDSCAPES' },
+\t\t\t{ name: 'Apex Systems', specialty: 'SOFTWARE DEVELOPMENT' },
+\t\t\t{ name: 'Zenith Health', specialty: 'HEALTHCARE TECH' },
+\t\t\t{ name: 'Meridian Retail', specialty: 'E-COMMERCE' },
+\t\t\t{ name: 'ClearView Logistics', specialty: 'SUPPLY CHAIN' },
+\t\t\t{ name: 'Nova Finance', specialty: 'FINTECH' },
+\t\t\t{ name: 'Pulse Marketing', specialty: 'DIGITAL AGENCY' },
+\t\t\t{ name: 'Ironclad Security', specialty: 'CYBERSECURITY' },
 		],
 	},
 	portfolio: {
