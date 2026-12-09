@@ -93,8 +93,8 @@ const { content } = Astro.props;
 	.hero { background: radial-gradient(circle at 78% 50%, #183e63 0, #0b2342 30%, #07162d 72%); color: white; position: relative; overflow: hidden; border-bottom: 1px solid #ffffff12; }
 	.hero::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(#91cbe31f 1px, transparent 1px); background-size: 24px 24px; mask-image: linear-gradient(90deg, transparent 20%, black 78%, transparent); pointer-events: none; }
 	.hero-grid { position: relative; display: grid; grid-template-columns: 1.04fr .96fr; align-items: center; gap: 34px; padding-top: 64px; padding-bottom: 68px; min-height: 520px; }
-	.eyebrow, .tag { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; font-weight: 800; color: #4169f5; }
-	.eyebrow { color: #70cbe0; border: 1px solid #61bfd526; background: #55b6ce12; border-radius: 999px; display: inline-flex; align-items: center; padding: 8px 12px; letter-spacing: 1.5px; }
+	.eyebrow { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; font-weight: 800; color: #70cbe0; border: 1px solid #61bfd526; background: #55b6ce12; border-radius: 999px; display: inline-flex; align-items: center; padding: 8px 12px; letter-spacing: 1.5px; }
+	.tag { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; font-weight: 800; color: #70cbe0; border: 1px solid #61bfd526; background: #55b6ce12; border-radius: 999px; display: inline-flex; align-items: center; padding: 8px 12px; letter-spacing: 1.5px; }
 	.eyebrow::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #50d9cf; margin-right: 9px; }
 	h1 { font-size: clamp(43px, 5vw, 64px); line-height: 1.02; letter-spacing: -3px; margin: 18px 0 20px; font-weight: 850; }
 	h1 em { font-style: normal; color: #72c7df; }
@@ -148,7 +148,7 @@ const { content } = Astro.props;
 	.trust-item { font-size: 13px; color: #52617a; font-weight: 800; }
 	.brand-trust { height: 190px; background: #07162d; color: white; border-bottom: 1px solid #ffffff10; overflow: hidden; }
 	.brand-trust .wrap { height: 190px; position: relative; }
-	.brand-trust-label { height: 62px; display: flex; align-items: center; justify-content: center; color: #b6bec9; font-size: 11px; letter-spacing: 1.8px; text-transform: uppercase; }
+	.brand-trust-label { display: inline-flex; align-items: center; justify-content: center; color: #70cbe0; font-size: 11px; letter-spacing: 1.8px; text-transform: uppercase; border: 1px solid #61bfd526; background: #55b6ce12; border-radius: 999px; padding: 8px 12px; }
 	.brand-marquee { overflow: hidden; width: 100%; }
 	.brand-track { display: flex; align-items: center; gap: 20px; width: max-content; min-width: 1700px; animation: brandCarousel 24s linear infinite; }
 	.brand-track:hover { animation-play-state: paused; }
@@ -258,7 +258,7 @@ const { content } = Astro.props;
 		.n1 { top: 3px; left: -5px; } .n2 { top: 48px; right: -5px; } .n3 { bottom: 45px; left: -5px; } .n4 { bottom: 12px; right: -5px; }
 		.brand-trust { height: 155px; }
 		.brand-trust .wrap { height: 155px; }
-		.brand-trust-label { height: 52px; font-size: 9px; }
+		.brand-trust-label { height: auto; font-size: 9px; }
 		.brand-track { justify-content: flex-start; animation: brandCarousel 18s linear infinite; }
 		.brand-logo { min-width: 150px; }
 		.brand-progress { left: 20%; right: 20%; bottom: 14px; }
@@ -308,3 +308,4 @@ const { content } = Astro.props;
 		});
 	});
 </script>
+
