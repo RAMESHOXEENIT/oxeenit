@@ -284,10 +284,10 @@ const content = await getSiteContent();
 						credentials: 'same-origin',
 						body,
 					});
-					const result = await response.json() as { error?: string; imageSrc?: string };
+					const result = await response.json() as { error?: string; imageSrc?: string; logoSrc?: string };
 					if (!response.ok || !result.imageSrc) throw new Error(result.error ?? `Could not upload the ${imageKind}.`);
-					input.value = result.imageSrc;
-					preview.src = result.imageSrc;
+					input.value = result.imageSrc ?? result.logoSrc;
+					preview.src = result.imageSrc ?? result.logoSrc;
 					fileInput.value = '';
 					fileName.textContent = `Upload complete. Save changes to publish this ${imageKind}.`;
 					showNotice(`${titleCase(imageKind)} uploaded. Save changes to publish it.`);
@@ -1151,3 +1151,5 @@ const content = await getSiteContent();
 		*, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 	}
 </style>
+
+
