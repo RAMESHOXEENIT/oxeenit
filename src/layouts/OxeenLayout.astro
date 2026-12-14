@@ -7,6 +7,10 @@ interface Props {
 
 const { content } = Astro.props;
 const indiaPhoneHref = `tel:${content.contact.indiaPhone.replace(/[^\d+]/g, '')}`;
+const siteUrl = 'https://oxeenit.com';
+const canonicalUrl = `${siteUrl}/`;
+const imageUrl = `${siteUrl}/oxeenit-logo.webp`;
+const currentDate = new Date().toISOString();
 ---
 
 <!doctype html>
@@ -16,8 +20,210 @@ const indiaPhoneHref = `tel:${content.contact.indiaPhone.replace(/[^\d+]/g, '')}
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="description" content={content.meta.description} />
 		<meta name="theme-color" content="#09152c" />
+		<meta name="author" content="OxeenIT Pro Pvt. Ltd." />
+		<meta name="publisher" content="OxeenIT Pro Pvt. Ltd." />
+		<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+		<meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+		<meta name="bingbot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+		<meta name="GPTBot" content="index, follow" />
+		<meta name="ChatGPT-User" content="index, follow" />
+		<meta name="Claude-Web" content="index, follow" />
+		<meta name="PerplexityBot" content="index, follow" />
+		<link rel="canonical" href={canonicalUrl} />
 		<link rel="icon" href={content.branding.faviconSrc || content.branding.logoSrc} />
+		<link rel="sitemap" href="https://oxeenit.com/sitemap.xml" />
+		<link rel="author" href="https://oxeenit.com/#about" />
+		<link rel="publisher" href="https://oxeenit.com/#about" />
+
+		<!-- Open Graph -->
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="OxeenIT" />
+		<meta property="og:title" content={content.meta.title} />
+		<meta property="og:description" content={content.meta.description} />
+		<meta property="og:url" content={canonicalUrl} />
+		<meta property="og:image" content={imageUrl} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content="OxeenIT - AI-First Business Technology Partner" />
+		<meta property="og:locale" content="en_US" />
+		<meta property="og:updated_time" content={currentDate} />
+
+		<!-- Twitter Cards -->
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:site" content="@oxeenit" />
+		<meta name="twitter:creator" content="@oxeenit" />
+		<meta name="twitter:title" content={content.meta.title} />
+		<meta name="twitter:description" content={content.meta.description} />
+		<meta name="twitter:image" content={imageUrl} />
+		<meta name="twitter:image:alt" content="OxeenIT - AI-First Business Technology Partner" />
+
 		<title>{content.meta.title}</title>
+
+		<!-- JSON-LD: Organization -->
+		<script type="application/ld+json">
+			{
+				"@context": "https://schema.org",
+				"@type": "Organization",
+				"name": "OxeenIT Pro Pvt. Ltd.",
+				"url": "https://oxeenit.com",
+				"logo": "/oxeenit-logo.webp",
+				"image": "/oxeenit-logo.webp",
+				"description": "OxeenIT helps businesses modernize operations with AI, automation, custom software and connected business systems.",
+				"email": "info@oxeenit.com",
+				"telephone": "+918968900775",
+				"address": {
+					"@type": "PostalAddress",
+					"streetAddress": "IT Park",
+					"addressLocality": "Panchkula",
+					"addressRegion": "Haryana",
+					"addressCountry": "IN",
+					"postalCode": "134109"
+				},
+				"contactPoint": [
+					{
+						"@type": "ContactPoint",
+						"telephone": "+91-8968-900775",
+						"contactType": "customer service",
+						"availableLanguage": ["English", "Hindi"],
+						"areaServed": "IN"
+					},
+					{
+						"@type": "ContactPoint",
+						"telephone": "+1-214-295-7199",
+						"contactType": "customer service",
+						"availableLanguage": ["English"],
+						"areaServed": "US"
+					}
+				],
+				"sameAs": [],
+				"foundingDate": "2026",
+				"author": {
+					"@type": "Person",
+					"name": "OxeenIT Pro Pvt. Ltd.",
+					"url": "https://oxeenit.com"
+				},
+				"publisher": {
+					"@type": "Organization",
+					"name": "OxeenIT Pro Pvt. Ltd.",
+					"url": "https://oxeenit.com",
+					"logo": "/oxeenit-logo.webp"
+				},
+				"datePublished": "2026-01-01",
+				"dateModified": "2026-12-15"
+			}
+		</script>
+
+		<!-- JSON-LD: WebSite -->
+		<script type="application/ld+json">
+			{
+				"@context": "https://schema.org",
+				"@type": "WebSite",
+				"name": "OxeenIT",
+				"url": "https://oxeenit.com",
+				"potentialAction": {
+					"@type": "SearchAction",
+					"target": "https://oxeenit.com/#contact",
+					"query-input": "required name=search_term_string"
+				},
+				"inLanguage": "en-US",
+				"isPartOf": {
+					"@type": "WebSite",
+					"@id": "https://oxeenit.com/#website"
+				},
+				"author": {
+					"@type": "Organization",
+					"name": "OxeenIT Pro Pvt. Ltd.",
+					"url": "https://oxeenit.com"
+				},
+				"publisher": {
+					"@type": "Organization",
+					"name": "OxeenIT Pro Pvt. Ltd.",
+					"url": "https://oxeenit.com",
+					"logo": "/oxeenit-logo.webp"
+				},
+				"datePublished": "2026-01-01",
+				"dateModified": "2026-12-15"
+			}
+		</script>
+
+		<!-- JSON-LD: BreadcrumbList -->
+		<script type="application/ld+json">
+			{
+				"@context": "https://schema.org",
+				"@type": "BreadcrumbList",
+				"itemListElement": [
+					{
+						"@type": "ListItem",
+						"position": 1,
+						"name": "Home",
+						"item": "https://oxeenit.com/"
+					}
+				]
+			}
+		</script>
+
+		<!-- JSON-LD: FAQPage -->
+		<script type="application/ld+json">
+			{
+				"@context": "https://schema.org",
+				"@type": "FAQPage",
+				"mainEntity": [
+					{
+						"@type": "Question",
+						"name": "Can you work with our existing software and systems?",
+						"acceptedAnswer": {
+							"@type": "Answer",
+							"text": "Yes. We can assess your current platforms and explore API integrations, workflow automation, data synchronization and modernization without unnecessarily replacing systems that already work."
+						}
+					},
+					{
+						"@type": "Question",
+						"name": "Do you build custom AI agents for businesses?",
+						"acceptedAnswer": {
+							"@type": "Answer",
+							"text": "Yes. We can design AI agents for customer inquiries, voice interactions, knowledge retrieval, lead qualification and business workflows, with appropriate safeguards and human oversight."
+						}
+					},
+					{
+						"@type": "Question",
+						"name": "Can you develop a complete SaaS application?",
+						"acceptedAnswer": {
+							"@type": "Answer",
+							"text": "We can support discovery, product planning, UI/UX, frontend and backend engineering, database design, integrations, deployment and ongoing maintenance."
+						}
+					},
+					{
+						"@type": "Question",
+						"name": "Do you offer dedicated development teams?",
+						"acceptedAnswer": {
+							"@type": "Answer",
+							"text": "Yes. We can discuss dedicated development resources and technical support based on your project requirements, technology stack and engagement model."
+						}
+					},
+					{
+						"@type": "Question",
+						"name": "How do we get started?",
+						"acceptedAnswer": {
+							"@type": "Answer",
+							"text": "Share your business challenge or project idea. We will discuss the requirements and determine the appropriate discovery, technical assessment and implementation approach."
+						}
+					}
+				],
+				"author": {
+					"@type": "Organization",
+					"name": "OxeenIT Pro Pvt. Ltd.",
+					"url": "https://oxeenit.com"
+				},
+				"publisher": {
+					"@type": "Organization",
+					"name": "OxeenIT Pro Pvt. Ltd.",
+					"url": "https://oxeenit.com",
+					"logo": "/oxeenit-logo.webp"
+				},
+				"datePublished": "2026-01-01",
+				"dateModified": "2026-12-15"
+			}
+		</script>
 	</head>
 	<body>
 		<div class="offer-bar">
