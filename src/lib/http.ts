@@ -13,7 +13,10 @@ function getAllowedOrigins(): string[] {
 
 export function isSameOrigin(request: Request): boolean {
 	const origin = request.headers.get('origin');
-	if (origin === null) return false;
+
+	// No Origin header means the request is not cross-origin (e.g. same-page
+	// fetch, same-origin script, or non-browser client). Allow it.
+	if (origin === null) return true;
 
 	const requestOrigin = new URL(request.url).origin;
 	if (origin === requestOrigin) return true;
