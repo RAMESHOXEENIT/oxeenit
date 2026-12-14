@@ -1,0 +1,9 @@
+node_modules
+dist
+.astro
+.git
+.vercel
+.env
+.env.*
+data
+*.log
